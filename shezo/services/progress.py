@@ -317,6 +317,7 @@ def therapist_dashboard(repo: Repository, therapist_id: str, days: int = 14) -> 
     return {
         "role": "therapist",
         "generated_at": utcnow(),
+        "window_days": days,
         "patients": patients,
         "inbox": inbox(repo, therapist_id),
         "unassigned_alerts": sum(patient["escalations"] for patient in patients),
@@ -329,6 +330,7 @@ def caretaker_dashboard(repo: Repository, caretaker_id: str, days: int = 14) -> 
     return {
         "role": "caretaker",
         "generated_at": utcnow(),
+        "window_days": days,
         "patients": patients,
         "inbox": inbox(repo, caretaker_id),
         "summary": {

@@ -110,6 +110,10 @@ function num(value, digits = 1, fallback = "—") {
   return value === null || value === undefined ? fallback : Number(value).toFixed(digits);
 }
 
+function plural(count, one, many) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
 function initials(name) {
   return String(name || "?")
     .split(/\s+/)
@@ -1283,7 +1287,7 @@ function statCard(label, value, hint, accent) {
     </div>`;
 }
 
-function renderPatientPicker(containerId, rows, role) {
+function renderPatientPicker(containerId, rows, role, windowDays = 14) {
   const container = $(containerId);
   if (!rows.length) {
     container.innerHTML = '<p class="text-sm text-slate-400">No patients are assigned to you yet.</p>';
@@ -1305,7 +1309,7 @@ function renderPatientPicker(containerId, rows, role) {
           </div>
           <span class="chip ${trend.cls}">${trend.label}</span>
         </div>
-        ${row.escalations ? `<p class="mt-2 text-[11px] font-medium text-rose-200">${row.escalations} escalation(s) in this window</p>` : ""}
+        ${row.escalations ? `<p class="mt-2 text-[11px] font-medium text-rose-200">${plural(row.escalations, "escalation", "escalations")} in the last ${plural(windowDays, "day", "days")}</p>` : ""}
       </button>`;
     })
     .join("");
@@ -1418,7 +1422,7 @@ function renderInbox(containerId, countId, reports, base) {
   const container = $(containerId);
   const count = $(countId);
   const open = reports.filter((report) => !(report.recipients || []).some((r) => r.acknowledged_at)).length;
-  count.textContent = `${reports.length} report(s) · ${open} open`;
+  count.textContent = `${plural(reports.length, "report", "reports")} · ${open} open`;
   if (!reports.length) {
     container.innerHTML = '<p class="text-sm text-slate-400">No reports yet.</p>';
     return;
@@ -1445,16 +1449,17 @@ async function loadCaretaker() {
   const dash = await api("/api/caretaker/dashboard");
   const openReports = dash.inbox.filter((report) => !(report.recipients || []).some((r) => r.acknowledged_at)).length;
   const summary = dash.summary || {};
+  const windowDays = dash.window_days || 14;
 
   $("caretaker-stats").innerHTML = [
     statCard("Patients", String(summary.patients ?? dash.patients.length), "On your care team"),
-    statCard("Average adherence", pct(summary.avg_adherence_pct), "Settled doses, last 14 days"),
+    statCard("Average adherence", pct(summary.avg_adherence_pct), `Settled doses, last ${plural(windowDays, "day", "days")}`),
     statCard("Escalations", String(summary.escalations ?? 0), "High or critical checks", summary.escalations ? "text-rose-200" : ""),
     statCard("Open reports", String(openReports), "Waiting for acknowledgement", openReports ? "text-amber-200" : ""),
   ].join("");
 
   if (!dash.patients.length) {
-    renderPatientPicker("caretaker-patients", dash.patients, "caretaker");
+    renderPatientPicker("caretaker-patients", dash.patients, "caretaker", windowDays);
     $("caretaker-detail").innerHTML = '<p class="text-sm text-slate-400">No patient is assigned to you yet.</p>';
     renderInbox("caretaker-inbox", "caretaker-inbox-count", dash.inbox, "/api/caretaker/reports");
     return;
@@ -1462,7 +1467,7 @@ async function loadCaretaker() {
   const target =
     dash.patients.find((row) => row.patient.id === state.selected.caretaker) || dash.patients[0];
   state.selected.caretaker = target.patient.id;
-  renderPatientPicker("caretaker-patients", dash.patients, "caretaker");
+  renderPatientPicker("caretaker-patients", dash.patients, "caretaker", windowDays);
   renderInbox("caretaker-inbox", "caretaker-inbox-count", dash.inbox, "/api/caretaker/reports");
   await loadCaretakerPatient(target.patient.id);
 }
@@ -1489,23 +1494,24 @@ function highlightPicker(containerId, patientId) {
 async function loadTherapist() {
   const dash = await api("/api/therapist/dashboard");
   const openReports = dash.inbox.filter((report) => !(report.recipients || []).some((r) => r.acknowledged_at)).length;
+  const windowDays = dash.window_days || 14;
 
   $("therapist-stats").innerHTML = [
     statCard("Caseload", String(dash.patients.length), "Assigned patients"),
     statCard("Escalations", String(dash.unassigned_alerts ?? 0), "High or critical checks", dash.unassigned_alerts ? "text-rose-200" : ""),
     statCard("Reports", String(dash.inbox.length), `${openReports} unacknowledged`),
-    statCard("Retention", "14 d", "Tracking window"),
+    statCard("Retention", `${windowDays} d`, "Tracking window"),
   ].join("");
 
   if (!dash.patients.length) {
-    renderPatientPicker("therapist-patients", dash.patients, "therapist");
+    renderPatientPicker("therapist-patients", dash.patients, "therapist", windowDays);
     renderInbox("therapist-inbox", "therapist-inbox-count", dash.inbox, "/api/therapist/reports");
     $("therapist-detail").innerHTML = '<p class="text-sm text-slate-400">No patient is assigned to you yet.</p>';
     return;
   }
   const target = dash.patients.find((row) => row.patient.id === state.selected.therapist) || dash.patients[0];
   state.selected.therapist = target.patient.id;
-  renderPatientPicker("therapist-patients", dash.patients, "therapist");
+  renderPatientPicker("therapist-patients", dash.patients, "therapist", windowDays);
   renderInbox("therapist-inbox", "therapist-inbox-count", dash.inbox, "/api/therapist/reports");
   await loadTherapistPatient(target.patient.id);
 }
