@@ -460,12 +460,34 @@ class ShezoHandler(BaseHTTPRequestHandler):
         if target.is_dir():
             target = target / "index.html"
         if not target.is_file():
+            # Self-contained: the normal stylesheet lives in web/, which is what
+            # is missing when this page is shown.
             body = (
-                "<!doctype html><meta charset='utf-8'><title>Shezo</title>"
-                "<body style='font-family:system-ui;background:#0b1220;color:#e2e8f0;padding:3rem'>"
+                "<!doctype html><html lang='en'><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                "<title>Shezo — web app not found</title>"
+                "<style>"
+                "*{box-sizing:border-box}"
+                "body{margin:0;min-height:100vh;display:grid;place-items:center;padding:2rem;"
+                "background:#121016;color:#e7e5e4;line-height:1.6;"
+                "font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}"
+                "main{width:100%;max-width:34rem;padding:2rem;background:#1a1720;"
+                "border:1px solid rgba(214,211,209,.14);border-radius:.75rem}"
+                "p{margin:0 0 1rem;color:#a8a29e}"
+                "h1{margin:0 0 .75rem;font-size:1.5rem;line-height:1.25}"
+                ".eyebrow{margin-bottom:.75rem;font-size:.75rem;font-weight:600;"
+                "letter-spacing:.12em;text-transform:uppercase;color:#a9b4ee}"
+                "code{font-family:ui-monospace,Menlo,Consolas,monospace;color:#c9cff6}"
+                ".api{margin:0;padding-top:1rem;border-top:1px solid rgba(214,211,209,.12)}"
+                "</style>"
+                "<body><main>"
+                "<p class='eyebrow'>Shezo &middot; Setup</p>"
                 "<h1>Shezo web app not found</h1>"
-                "<p>The front-end lives in <code>web/</code> next to the <code>shezo</code> package.</p>"
-                "<p>The JSON API is still running: <code>GET /api/health</code>.</p></body>"
+                "<p>The front-end lives in <code>web/</code> next to the "
+                "<code>shezo</code> package.</p>"
+                "<p class='api'>The JSON API is still running: "
+                "<code>GET /api/health</code>.</p>"
+                "</main></body></html>"
             ).encode("utf-8")
             self.send_response(404)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -475,7 +497,9 @@ class ShezoHandler(BaseHTTPRequestHandler):
             return
         raw = target.read_bytes()
         suffix = target.suffix.lower()
-        cache = "no-store" if suffix == ".html" else "public, max-age=300"
+        # Files are read from disk on every request and updates replace them in
+        # place, so a cached app.js or tailwind.css only serves a stale UI.
+        cache = "no-store"
         self.send_response(200)
         self.send_header("Content-Type", MIME_TYPES.get(suffix, "application/octet-stream"))
         self.send_header("Content-Length", str(len(raw)))

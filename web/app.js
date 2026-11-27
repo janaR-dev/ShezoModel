@@ -2,8 +2,9 @@
  *
  * Three role-scoped dashboards (patient, caretaker, therapist) over one shared
  * patient record. The browser only ever summarises camera/microphone input into
- * numbers and detector labels; no video or audio leaves the device, which is the
- * contract the model's perception layer expects (`shezo/ai/perception.py`).
+ * numbers, detector labels and, for speech, a short text snippet; no video or
+ * audio is sent to Shezo. That is the contract the model's perception layer
+ * expects (`shezo/ai/perception.py`).
  */
 "use strict";
 
@@ -17,6 +18,7 @@ const state = {
   cameraStream: null,
   audioStream: null,
   audioCtx: null,
+  micSource: null,
   analyser: null,
   prevLuma: null,
   previewTimer: null,
@@ -29,43 +31,44 @@ const state = {
   faceBusy: false,
   lastFaces: 0,
   lastFaceScore: 0,
+  heard: "",
   adherencePct: null,
 };
 
 const VERDICT_STYLE = {
   corroborated: {
-    label: "Sensors matched it",
-    cls: "bg-mint-400/15 text-mint-200 ring-mint-400/30",
+    label: "Devices picked it up",
+    cls: "bg-brand-500/15 text-brand-300 ring-brand-500/30",
   },
   no_sensor_evidence: {
-    label: "No sensor evidence",
-    cls: "bg-amber-400/15 text-amber-200 ring-amber-400/30",
+    label: "Nothing picked up",
+    cls: "bg-amber-400/10 text-amber-200 ring-amber-400/30",
   },
   inconclusive: {
-    label: "Reading unusable",
-    cls: "bg-slate-400/15 text-slate-200 ring-slate-400/30",
+    label: "Unclear reading",
+    cls: "bg-slate-400/10 text-slate-300 ring-slate-400/30",
   },
 };
 
 const RISK_STYLE = {
-  low: { label: "Low risk", cls: "bg-white/5 text-slate-300 ring-white/15" },
-  elevated: { label: "Elevated", cls: "bg-amber-400/15 text-amber-200 ring-amber-400/30" },
-  high: { label: "High — care team alerted", cls: "bg-orange-500/15 text-orange-200 ring-orange-400/30" },
-  critical: { label: "Critical — crisis protocol", cls: "bg-rose-500/20 text-rose-100 ring-rose-400/40" },
+  low: { label: "Low risk", cls: "bg-white/5 text-slate-300 ring-white/10" },
+  elevated: { label: "Elevated", cls: "bg-amber-400/10 text-amber-200 ring-amber-400/30" },
+  high: { label: "High risk — team alerted", cls: "bg-orange-500/15 text-orange-200 ring-orange-400/30" },
+  critical: { label: "Critical — crisis plan", cls: "bg-rose-500/15 text-rose-200 ring-rose-400/30" },
 };
 
 const TREND_STYLE = {
-  improving: { label: "Improving", cls: "bg-mint-400/15 text-mint-200 ring-mint-400/30" },
-  stable: { label: "Stable", cls: "bg-slate-400/15 text-slate-200 ring-slate-400/30" },
+  improving: { label: "Improving", cls: "bg-brand-500/15 text-brand-300 ring-brand-500/30" },
+  stable: { label: "Steady", cls: "bg-slate-400/10 text-slate-300 ring-slate-400/30" },
   worsening: { label: "Needs attention", cls: "bg-rose-500/15 text-rose-200 ring-rose-400/30" },
-  baseline: { label: "Baseline", cls: "bg-indigo-400/15 text-indigo-200 ring-indigo-400/30" },
-  no_data: { label: "No data yet", cls: "bg-white/5 text-slate-300 ring-white/15" },
+  baseline: { label: "Starting point", cls: "bg-white/5 text-slate-300 ring-white/10" },
+  no_data: { label: "No data yet", cls: "bg-white/5 text-slate-300 ring-white/10" },
 };
 
 const DOSE_STYLE = {
-  pending: { label: "Due", cls: "bg-amber-400/15 text-amber-200 ring-amber-400/30" },
-  taken: { label: "Taken", cls: "bg-mint-400/15 text-mint-200 ring-mint-400/30" },
-  skipped: { label: "Skipped", cls: "bg-slate-400/15 text-slate-200 ring-slate-400/30" },
+  pending: { label: "Due", cls: "bg-amber-400/10 text-amber-200 ring-amber-400/30" },
+  taken: { label: "Taken", cls: "bg-brand-500/15 text-brand-300 ring-brand-500/30" },
+  skipped: { label: "Skipped", cls: "bg-slate-400/10 text-slate-300 ring-slate-400/30" },
   missed: { label: "Missed", cls: "bg-rose-500/15 text-rose-200 ring-rose-400/30" },
 };
 
@@ -91,8 +94,12 @@ function when(iso) {
   });
 }
 
+/** Dose and session times in the reader's own timezone. */
 function clock(iso) {
-  return iso ? `${String(iso).slice(11, 16)} UTC` : "—";
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 }
 
 function pct(value, fallback = "—") {
@@ -116,13 +123,13 @@ function toast(message, tone = "info") {
   const host = $("toast-host");
   if (!host) return;
   const tones = {
-    info: "bg-ink-800/95 text-slate-100 ring-white/15",
-    success: "bg-mint-400/15 text-mint-100 ring-mint-400/35",
-    warn: "bg-amber-400/15 text-amber-100 ring-amber-400/35",
-    error: "bg-rose-500/20 text-rose-100 ring-rose-400/40",
+    info: "bg-ink-800 text-slate-100 ring-white/10",
+    success: "bg-brand-500/15 text-brand-300 ring-brand-500/30",
+    warn: "bg-amber-400/10 text-amber-200 ring-amber-400/30",
+    error: "bg-rose-500/15 text-rose-200 ring-rose-400/30",
   };
   const node = document.createElement("div");
-  node.className = `pointer-events-auto max-w-lg rounded-xl px-4 py-2.5 text-sm shadow-panel ring-1 ring-inset animate-rise ${tones[tone] || tones.info}`;
+  node.className = `pointer-events-auto max-w-lg rounded-xl px-4 py-2.5 text-sm shadow-panel ring-1 ring-inset ${tones[tone] || tones.info}`;
   node.setAttribute("role", tone === "error" ? "alert" : "status");
   node.textContent = message;
   host.appendChild(node);
@@ -133,13 +140,36 @@ function toast(message, tone = "info") {
   }, 4200);
 }
 
-/** A permission prompt nobody answers must not leave the UI stuck on "Opening…". */
-function withTimeout(promise, ms, message) {
-  let timer;
-  const timeout = new Promise((resolve, reject) => {
-    timer = setTimeout(() => reject(new Error(message)), ms);
+/**
+ * A permission prompt nobody answers must not leave the UI stuck on "Opening…".
+ * A stream that arrives after the timeout would otherwise stay live with
+ * nothing holding a reference to it, so it is stopped on arrival.
+ */
+function mediaWithTimeout(request, ms, message) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      settled = true;
+      reject(new Error(message));
+    }, ms);
+    request.then(
+      (stream) => {
+        if (settled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        resolve(stream);
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
   });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 class ApiError extends Error {
@@ -210,11 +240,6 @@ function showView(role) {
     const section = $(`view-${name}`);
     if (section) section.classList.toggle("hidden", name !== role);
   });
-  const nav = $("app-nav");
-  const titles = { patient: "Patient workspace", caretaker: "Caretaker workspace", therapist: "Therapist workspace" };
-  if (nav) {
-    nav.innerHTML = `<span class="chip bg-white/5 text-slate-300 ring-white/15">${esc(titles[role] || role)}</span>`;
-  }
 }
 
 async function signIn(email, password) {
@@ -286,10 +311,10 @@ function destroyChart(id) {
 
 function setupCharts() {
   if (!window.Chart) return;
-  Chart.defaults.color = "#94a3b8";
+  Chart.defaults.color = "#a8a29e";
   Chart.defaults.font.family = 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
   Chart.defaults.font.size = 11;
-  Chart.defaults.borderColor = "rgba(148, 163, 184, 0.12)";
+  Chart.defaults.borderColor = "rgba(168, 162, 158, 0.14)";
 
   // Plugin 1: badge on the latest value of every line dataset.
   Chart.register({
@@ -311,7 +336,7 @@ function setupCharts() {
         ctx.fillStyle = color;
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = "#0b1220";
+        ctx.strokeStyle = "#1a1720";
         ctx.stroke();
 
         const text = dataset.suffix === "%" ? `${Math.round(value)}%` : Number(value).toFixed(1);
@@ -319,7 +344,7 @@ function setupCharts() {
         const width = ctx.measureText(text).width + 12;
         const x = Math.min(last.x + 8, chart.chartArea.right - width - 2);
         const y = Math.max(last.y - 20, chart.chartArea.top + 2);
-        ctx.fillStyle = "rgba(11, 18, 32, 0.92)";
+        ctx.fillStyle = "rgba(26, 23, 32, 0.92)";
         ctx.strokeStyle = hexAlpha(color, 0.45);
         ctx.lineWidth = 1;
         if (ctx.roundRect) {
@@ -349,11 +374,11 @@ function setupCharts() {
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#e2e8f0";
+      ctx.fillStyle = "#e7e5e4";
       ctx.font = "600 18px Inter, system-ui, sans-serif";
       ctx.fillText(options.text, x, y - 6);
       if (options.subtext) {
-        ctx.fillStyle = "#94a3b8";
+        ctx.fillStyle = "#a8a29e";
         ctx.font = "500 10px Inter, system-ui, sans-serif";
         ctx.fillText(options.subtext, x, y + 12);
       }
@@ -394,8 +419,8 @@ function lineChart(canvasId, config) {
           labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: "circle" },
         },
         tooltip: {
-          backgroundColor: "rgba(11, 18, 32, 0.95)",
-          borderColor: "rgba(148, 163, 184, 0.2)",
+          backgroundColor: "rgba(26, 23, 32, 0.95)",
+          borderColor: "rgba(168, 162, 158, 0.22)",
           borderWidth: 1,
           padding: 10,
           callbacks: {
@@ -408,7 +433,7 @@ function lineChart(canvasId, config) {
         y: {
           beginAtZero: config.minZero !== false,
           suggestedMax: config.max,
-          grid: { color: "rgba(148, 163, 184, 0.08)" },
+          grid: { color: "rgba(168, 162, 158, 0.08)" },
           ticks: { maxTicksLimit: 5, callback: (value) => (config.suffix ? `${value}${config.suffix}` : value) },
         },
       },
@@ -428,7 +453,7 @@ function doughnutChart(canvasId, config) {
         {
           data: config.values,
           backgroundColor: config.colors,
-          borderColor: "#0b1220",
+          borderColor: "#1a1720",
           borderWidth: 2,
           hoverOffset: 3,
         },
@@ -517,9 +542,9 @@ function renderReminders(reminders) {
   chip.textContent = adherence === null ? due : `${due} · ${adherence}% adherence`;
   chip.className = `chip ${
     adherence === null
-      ? "bg-white/5 text-slate-300 ring-white/15"
+      ? "bg-white/5 text-slate-300 ring-white/10"
       : adherence >= 80
-        ? "bg-mint-400/10 text-mint-200 ring-mint-400/30"
+        ? "bg-brand-500/15 text-brand-300 ring-brand-500/30"
         : adherence >= 50
           ? "bg-amber-400/15 text-amber-200 ring-amber-400/30"
           : "bg-rose-500/15 text-rose-200 ring-rose-400/30"
@@ -539,7 +564,7 @@ function renderReminders(reminders) {
         ${
           actionable
             ? `<div class="flex gap-1">
-                 <button class="btn-quiet bg-mint-400/15 text-mint-100 ring-1 ring-inset ring-mint-400/30" data-dose="${esc(dose.id)}" data-action="taken">Taken</button>
+                 <button class="btn-quiet bg-brand-500/15 text-brand-300 ring-1 ring-inset ring-brand-500/30" data-dose="${esc(dose.id)}" data-action="taken">Taken</button>
                  <button class="btn-quiet bg-white/5 ring-1 ring-inset ring-white/10" data-dose="${esc(dose.id)}" data-action="skipped">Skip</button>
                </div>`
             : ""
@@ -611,7 +636,7 @@ function renderAdherenceChart(progress) {
   doughnutChart("chart-patient-adherence", {
     labels: ["Taken", "Skipped", "Missed"],
     values: [progress.adherence.taken, progress.adherence.skipped, progress.adherence.missed],
-    colors: ["#3ee0b4", "#64748b", "#f43f5e"],
+    colors: ["#a9b4ee", "#78716c", "#f43f5e"],
     center: pct(progress.adherence.adherence_pct, "—"),
     subtext: "settled doses",
   });
@@ -626,7 +651,7 @@ function renderCareTeam(team, emergency) {
         <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-slate-200">${esc(initials(member.display_name))}</span>
         <div class="min-w-0">
           <p class="truncate text-sm font-medium text-slate-100">${esc(member.display_name || member.user_id)}</p>
-          <p class="text-[11px] capitalize text-slate-500">${esc(member.role)}${member.relationship ? ` · ${esc(member.relationship)}` : ""}</p>
+          <p class="text-[11px] capitalize text-slate-500">${esc(member.role)}${member.relationship && String(member.relationship).toLowerCase() !== String(member.role).toLowerCase() ? ` · ${esc(member.relationship)}` : ""}</p>
         </div>
       </li>`,
         )
@@ -654,7 +679,7 @@ function renderRecentChecks(checks) {
         <summary class="flex cursor-pointer flex-wrap items-center gap-2 list-none">
           <span class="min-w-0 flex-1 truncate text-sm text-slate-200">${esc(check.claim)}</span>
           <span class="chip ${verdict.cls}">${verdict.label}</span>
-          <span class="chip ${risk.cls}">${esc(check.risk_level)}</span>
+          <span class="chip ${risk.cls}">${esc(risk.label)}</span>
           <span class="text-[11px] text-slate-500">${esc(when(check.created_at))}</span>
         </summary>
         <div class="mt-3 space-y-2 border-t border-white/10 pt-3 text-xs leading-relaxed text-slate-400">
@@ -670,7 +695,10 @@ function renderRecentChecks(checks) {
 function renderResult(data) {
   const check = data.reality_check;
   const verdict = VERDICT_STYLE[check.verdict] || VERDICT_STYLE.inconclusive;
-  const risk = RISK_STYLE[check.risk_level] || RISK_STYLE.low;
+  // The verdict itself carries no risk; the safety screen does. Reading the
+  // wrong object showed "Low risk" next to a crisis-protocol result.
+  const riskLevel = (data.safety && data.safety.risk_level) || check.risk_level;
+  const risk = RISK_STYLE[riskLevel] || RISK_STYLE.low;
 
   $("result-panel").classList.remove("hidden");
   // "start" + the panel's scroll-margin-top parks the headline just below the
@@ -694,7 +722,7 @@ function renderResult(data) {
       (step, index) => `
       <li class="rounded-xl border border-white/10 bg-ink-950/50 p-3">
         <div class="flex items-baseline gap-2">
-          <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-mint-400/15 text-[11px] font-semibold text-mint-200">${index + 1}</span>
+          <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-500/15 text-[11px] font-semibold text-brand-300">${index + 1}</span>
           <p class="text-sm font-medium text-slate-100">${esc(step.title)}</p>
           <span class="ml-auto text-[11px] text-slate-500">${esc(step.seconds)}s</span>
         </div>
@@ -714,8 +742,8 @@ function updateSessionUi() {
     ? `Open since ${clock(state.session.started_at)}`
     : "Session closed";
   chip.className = open
-    ? "chip bg-mint-400/15 text-mint-200 ring-mint-400/30"
-    : "chip bg-white/5 text-slate-300 ring-white/15";
+    ? "chip bg-brand-500/15 text-brand-300 ring-brand-500/30"
+    : "chip bg-white/5 text-slate-300 ring-white/10";
   $("start-session-btn").disabled = open;
   $("end-session-btn").disabled = !open;
   $("check-btn").disabled = !open;
@@ -729,7 +757,7 @@ async function openCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw new Error("This browser cannot read the camera.");
   }
-  const stream = await withTimeout(
+  const stream = await mediaWithTimeout(
     navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
       audio: false,
@@ -751,12 +779,15 @@ async function openMicrophone() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw new Error("This browser cannot read the microphone.");
   }
-  state.audioStream = await withTimeout(
+  state.audioStream = await mediaWithTimeout(
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }),
     15000,
     "The microphone did not respond. Allow it in the browser's permission prompt, then tick Microphone again.",
   );
   attachAnalyser();
+  // The meter used to be driven by the camera loop, so a mic-only session
+  // showed nothing at all. Either device now keeps the loop running.
+  startPreviewLoop();
 }
 
 function attachAnalyser() {
@@ -764,11 +795,19 @@ function attachAnalyser() {
   if (!AudioCtx || !state.audioStream) return;
   state.audioCtx = state.audioCtx || new AudioCtx();
   if (state.audioCtx.state === "suspended") state.audioCtx.resume().catch(() => {});
+  if (state.micSource) {
+    try {
+      state.micSource.disconnect();
+    } catch (error) {
+      /* already disconnected */
+    }
+  }
   const source = state.audioCtx.createMediaStreamSource(state.audioStream);
   const analyser = state.audioCtx.createAnalyser();
   analyser.fftSize = 2048;
   analyser.smoothingTimeConstant = 0.5;
   source.connect(analyser);
+  state.micSource = source;
   state.analyser = analyser;
 }
 
@@ -783,6 +822,22 @@ function stopMedia() {
   state.cameraStream = null;
   state.audioStream = null;
   state.analyser = null;
+  if (state.micSource) {
+    try {
+      state.micSource.disconnect();
+    } catch (error) {
+      /* already disconnected */
+    }
+    state.micSource = null;
+  }
+  // Every session used to leave an AudioContext (and its microphone graph)
+  // open; a fresh one is created by attachAnalyser when the mic returns.
+  if (state.audioCtx) {
+    state.audioCtx.close().catch(() => {});
+    state.audioCtx = null;
+  }
+  state.heard = "";
+  paintHeard("");
   state.prevLuma = null;
   const video = $("camera-preview");
   if (video) video.srcObject = null;
@@ -794,15 +849,17 @@ function startPreviewLoop() {
   if (state.previewTimer) return;
   state.previewTimer = setInterval(async () => {
     try {
+      // Audio first and unconditionally: the microphone must meter with the
+      // camera off.
+      paintAudio();
+      if (!state.cameraStream) return;
       const sample = measureFrame();
       if (!sample) return;
       // BlazeFace costs a couple of milliseconds per frame, so every tick is
       // affordable.
-      if (state.cameraStream) {
-        const { count, score } = await detectFaces();
-        state.lastFaces = count;
-        state.lastFaceScore = score;
-      }
+      const { count, score } = await detectFaces();
+      state.lastFaces = count;
+      state.lastFaceScore = score;
       paintMetrics({ ...sample, faces: state.lastFaces, faceScore: state.lastFaceScore });
     } catch (error) {
       /* a dropped frame must never break the page */
@@ -943,16 +1000,28 @@ function paintMetrics(sample) {
   $("m-labels").textContent = sample.faces > 0
     ? `person ${Number(sample.faceScore || 0).toFixed(2)}`
     : "none";
-  if (state.analyser) {
-    const buf = new Float32Array(state.analyser.fftSize);
-    state.analyser.getFloatTimeDomainData(buf);
-    let sum = 0;
-    for (let i = 0; i < buf.length; i += 1) sum += buf[i] * buf[i];
-    const rms = Math.sqrt(sum / buf.length);
-    $("m-audio").textContent = `${Math.round(94 + 20 * Math.log10(rms + 1e-9))} dB`;
-  } else {
-    $("m-audio").textContent = "mic off";
+}
+
+/** Room level, independent of the camera: a mic-only session still meters. */
+function paintAudio() {
+  const output = $("m-audio");
+  if (!state.analyser) {
+    output.textContent = "mic off";
+    return;
   }
+  const buf = new Float32Array(state.analyser.fftSize);
+  state.analyser.getFloatTimeDomainData(buf);
+  let sum = 0;
+  for (let i = 0; i < buf.length; i += 1) sum += buf[i] * buf[i];
+  const rms = Math.sqrt(sum / buf.length);
+  output.textContent = `${Math.round(94 + 20 * Math.log10(rms + 1e-9))} dB`;
+}
+
+/** What the browser's speech service made of the last check window. */
+function paintHeard(text, empty = null) {
+  const output = $("m-heard");
+  if (!output) return;
+  output.textContent = text ? `“${text}”` : state.analyser ? empty || "nothing yet" : "mic off";
 }
 
 async function grabFrameSample() {
@@ -974,29 +1043,73 @@ async function grabFrameSample() {
   };
 }
 
-async function sampleAudio(durationMs = 1400) {
+/**
+ * One listening window for a check: the level sample and, when the browser has
+ * speech-to-text, the words it returned for that same window. Audio may be
+ * processed by the browser vendor's speech service; Shezo receives only the
+ * text, and never assumes the words belong to someone other than the patient.
+ */
+async function listenWindow(durationMs = 2400) {
   if (!state.analyser) return null;
   const analyser = state.analyser;
   const buffer = new Float32Array(analyser.fftSize);
   const levels = [];
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const sttSupported = Boolean(Recognition);
+  let recognition = null;
+  let heard = "";
+  if (Recognition && state.audioStream) {
+    recognition = new Recognition();
+    recognition.lang = navigator.language || "en-US";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = (event) => {
+      // Results are cumulative, so rebuild the whole snippet each time and let a
+      // final result replace the interim text it was guessed from.
+      let text = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        const part = String(event.results[i][0].transcript || "").trim();
+        if (part) text = text ? `${text} ${part}` : part;
+      }
+      heard = text.slice(0, 300);
+      state.heard = heard;
+      if (heard) paintHeard(heard);
+    };
+    recognition.onerror = () => {};
+    try {
+      recognition.start();
+    } catch (error) {
+      recognition = null;
+    }
+  }
+
   const started = performance.now();
   while (performance.now() - started < durationMs) {
     analyser.getFloatTimeDomainData(buffer);
     let sum = 0;
     for (let i = 0; i < buffer.length; i += 1) sum += buffer[i] * buffer[i];
-    const rms = Math.sqrt(sum / buffer.length);
-    levels.push(94 + 20 * Math.log10(rms + 1e-9));
+    levels.push(94 + 20 * Math.log10(Math.sqrt(sum / buffer.length) + 1e-9));
     await sleep(70);
   }
-  if (!levels.length) return null;
+  if (recognition) {
+    try {
+      recognition.stop();
+    } catch (error) {
+      /* already stopped */
+    }
+    // Final results can land just after stop(); give them a moment.
+    await sleep(250);
+  }
+
   const sorted = [...levels].sort((a, b) => a - b);
   const floor = sorted[Math.floor(sorted.length * 0.2)];
   const loud = sorted[Math.floor(sorted.length * 0.85)];
   const speechFrames = levels.filter((level) => level > floor + 8).length;
   // Energy alone is not speech: a fan, hum or steady music crosses any threshold.
   // Speech is bursty, so its level keeps crossing its own mean — require that too.
-  // This is still only a guess about sound, never a transcription, which is why
-  // the model may not treat it as evidence of a voice.
+  // This is only a guess about sound, which is why the model never treats the
+  // flag as evidence of a voice.
   const mean = levels.reduce((total, level) => total + level, 0) / levels.length;
   let transitions = 0;
   let above = levels[0] > mean;
@@ -1005,12 +1118,14 @@ async function sampleAudio(durationMs = 1400) {
     if (nowAbove !== above) transitions += 1;
     above = nowAbove;
   });
+  state.heard = heard;
+  paintHeard(heard, sttSupported ? "no words recognised" : "speech-to-text unavailable");
   return {
-    transcript: "",
+    transcript: heard,
     duration_s: Number((durationMs / 1000).toFixed(1)),
     ambient_db: Number(floor.toFixed(0)),
     speech_detected: speechFrames / levels.length > 0.25 && transitions >= 3,
-    other_speaker: false, // the browser cannot diarise; we do not pretend it can
+    other_speaker: false, // the browser cannot separate speakers; we do not pretend it can
     snr_db: Number(Math.max(3, Math.min(25, loud - floor)).toFixed(1)),
   };
 }
@@ -1019,8 +1134,11 @@ async function startSession() {
   const wantCamera = $("consent-camera").checked;
   const wantMic = $("consent-mic").checked;
   const button = $("start-session-btn");
+  const label = $("start-session-label");
   button.disabled = true;
-  button.textContent = "Opening…";
+  // Writing textContent on the button would delete its icon for good.
+  if (label) label.textContent = "Opening…";
+  else button.textContent = "Opening…";
   try {
     if (wantCamera) {
       try {
@@ -1055,7 +1173,8 @@ async function startSession() {
   } catch (error) {
     toast(error.message, "error");
   } finally {
-    button.textContent = "Start session";
+    if (label) label.textContent = "Start session";
+    else button.textContent = "Start session";
     updateSessionUi();
   }
 }
@@ -1081,6 +1200,8 @@ function stopMicOnly() {
     state.audioStream = null;
   }
   state.analyser = null;
+  state.heard = "";
+  paintHeard("");
 }
 
 async function endSession() {
@@ -1125,7 +1246,9 @@ async function runCheck() {
       if (frame) body.frame = frame;
     }
     if (state.session.mic_consent && state.analyser) {
-      const audio = await sampleAudio();
+      // One window for both: the snippet really is what the device made of the
+      // audio behind this level reading.
+      const audio = await listenWindow(2400);
       if (audio) body.audio = audio;
     }
     const data = await api(`/api/patient/sessions/${state.session.id}/checks`, { method: "POST", body });
@@ -1172,7 +1295,7 @@ function renderPatientPicker(containerId, rows, role) {
       const active = state.selected[role] === row.patient.id;
       return `
       <button class="w-full rounded-xl border px-3 py-3 text-left transition ${
-        active ? "border-mint-400/40 bg-mint-400/10" : "border-white/10 bg-ink-950/50 hover:bg-white/5"
+        active ? "border-brand-500/50 bg-brand-500/10" : "border-white/10 bg-ink-950/50 hover:bg-white/5"
       }" data-patient="${esc(row.patient.id)}" data-role="${role}">
         <div class="flex items-center gap-3">
           <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-slate-200">${esc(initials(row.patient.display_name))}</span>
@@ -1251,8 +1374,8 @@ function drawProgressCharts(progress, prefix) {
   lineChart(`${prefix}-distress`, {
     labels,
     series: [
-      { label: "Start", data: weeks.map((week) => week.avg_distress_start), color: "#818cf8" },
-      { label: "End", data: weeks.map((week) => week.avg_distress_end), color: "#3ee0b4" },
+      { label: "Start", data: weeks.map((week) => week.avg_distress_start), color: "#a8a29e" },
+      { label: "End", data: weeks.map((week) => week.avg_distress_end), color: "#a9b4ee" },
     ],
     max: 10,
     minZero: false,
@@ -1261,7 +1384,7 @@ function drawProgressCharts(progress, prefix) {
   doughnutChart(`${prefix}-verdicts`, {
     labels: ["Matched", "No evidence", "Unusable"],
     values: [verdicts.corroborated, verdicts.no_sensor_evidence, verdicts.inconclusive],
-    colors: ["#3ee0b4", "#fbbf24", "#64748b"],
+    colors: ["#a9b4ee", "#fbbf24", "#78716c"],
     center: String(progress.reality_checks.count),
     subtext: "checks",
   });
@@ -1281,10 +1404,10 @@ function reportCard(report, base) {
       </div>
       <p class="mt-1 line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-slate-400">${esc(report.summary)}</p>
       <div class="mt-2 flex flex-wrap items-center gap-2">
-        <span class="chip bg-white/5 text-slate-400 ring-white/10">${esc(report.kind.replace(/_/g, " "))}</span>
+        <span class="chip bg-white/5 text-slate-400 ring-white/10">${esc(String(report.kind || "report").replace(/_/g, " "))}</span>
         ${
           acknowledged
-            ? '<span class="chip bg-mint-400/10 text-mint-200 ring-mint-400/25">Acknowledged</span>'
+            ? '<span class="chip bg-brand-500/10 text-brand-300 ring-brand-500/30">Acknowledged</span>'
             : `<button class="btn-quiet bg-white/5 ring-1 ring-inset ring-white/10" data-ack="${esc(report.id)}" data-base="${esc(base)}">Acknowledge</button>`
         }
       </div>
@@ -1346,7 +1469,7 @@ async function loadCaretaker() {
 
 async function loadCaretakerPatient(patientId) {
   state.selected.caretaker = patientId;
-  const [progress] = await Promise.all([api(`/api/caretaker/patients/${patientId}/progress`)]);
+  const progress = await api(`/api/caretaker/patients/${patientId}/progress`);
   const container = $("caretaker-detail");
   $("caretaker-detail-range").textContent = `Last ${progress.window_days} days · ${when(progress.generated_at)}`;
   container.innerHTML = progressDetailHtml(progress, "caretaker");
@@ -1357,8 +1480,8 @@ async function loadCaretakerPatient(patientId) {
 function highlightPicker(containerId, patientId) {
   document.querySelectorAll(`#${containerId} [data-patient]`).forEach((button) => {
     const active = button.dataset.patient === patientId;
-    button.classList.toggle("border-mint-400/40", active);
-    button.classList.toggle("bg-mint-400/10", active);
+    button.classList.toggle("border-brand-500/50", active);
+    button.classList.toggle("bg-brand-500/10", active);
   });
 }
 
@@ -1408,7 +1531,7 @@ async function loadTherapistPatient(patientId) {
           (note) => `
       <div class="rounded-xl border border-white/10 bg-ink-950/50 p-3">
         <div class="flex items-center gap-2 text-[11px] text-slate-500">
-          ${note.pinned ? '<span class="chip bg-indigo-400/15 text-indigo-200 ring-indigo-400/30">Pinned</span>' : ""}
+          ${note.pinned ? '<span class="chip bg-brand-500/15 text-brand-300 ring-brand-500/30">Pinned</span>' : ""}
           <span>${esc(note.author_name || "Therapist")}</span>
           <span>· ${esc(when(note.created_at))}</span>
         </div>

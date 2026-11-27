@@ -18,29 +18,35 @@ module.exports = {
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
       colors: {
+        // Warm graphite surfaces instead of the old blue-slate.
         ink: {
-          950: "#070b14",
-          900: "#0b1220",
-          850: "#101a2c",
-          800: "#16223a",
+          950: "#121016",
+          900: "#1a1720",
+          800: "#2d2837",
         },
-        mint: {
-          300: "#7ff2d0",
-          400: "#3ee0b4",
-          500: "#1cc497",
+        // Muted periwinkle: calm on the dark base, never neon.
+        brand: {
+          300: "#c9cff6",
+          400: "#a9b4ee",
+          500: "#8f9de6",
+        },
+        // Warm greys, so the existing text classes follow the new theme.
+        slate: {
+          50: "#fafaf9",
+          100: "#f5f5f4",
+          200: "#e7e5e4",
+          300: "#d6d3d1",
+          400: "#a8a29e",
+          500: "#78716c",
+          600: "#57534e",
+          700: "#44403c",
+          800: "#292524",
+          900: "#1c1917",
         },
       },
       boxShadow: {
-        panel: "0 24px 60px -30px rgba(3, 12, 28, 0.9)",
-        glow: "0 0 0 1px rgba(62, 224, 180, 0.25), 0 18px 40px -24px rgba(62, 224, 180, 0.6)",
+        panel: "0 1px 2px rgba(0, 0, 0, 0.45)",
       },
-      keyframes: {
-        rise: {
-          "0%": { opacity: "0", transform: "translateY(8px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-      },
-      animation: { rise: "rise 260ms ease-out both" },
     },
   },
   plugins: [],
