@@ -95,11 +95,22 @@ def build_default_llm() -> Optional[LLMClient]:
     )
 
 
-_HEADLINES = {
-    Verdict.CORROBORATED: "The camera picked something up that matches what you described.",
-    Verdict.NO_SENSOR_EVIDENCE: "The camera was on, and it didn't pick that up this time.",
-    Verdict.INCONCLUSIVE: "I couldn't get a usable reading this time.",
-}
+def _headline(verdict: Verdict, modality: Modality) -> str:
+    """Name the sensor that actually testified: a voices report is not the camera."""
+    auditory = modality is Modality.AUDITORY
+    if verdict is Verdict.CORROBORATED:
+        return (
+            "The microphone picked up speech that matches what you described."
+            if auditory
+            else "The camera picked something up that matches what you described."
+        )
+    if verdict is Verdict.NO_SENSOR_EVIDENCE:
+        return (
+            "The microphone was on, and it didn't pick that up this time."
+            if auditory
+            else "The camera was on, and it didn't pick that up this time."
+        )
+    return "That check came back unclear, so I'm not calling it either way."
 
 
 @dataclass
@@ -110,7 +121,7 @@ class Narration:
 
 
 def _offline(claim: Claim, verdict: Verdict, risk: RiskLevel, sensor_summary: str) -> Narration:
-    headline = _HEADLINES[verdict]
+    headline = _headline(verdict, claim.modality)
     lines = []
     if claim.text:
         quoted = claim.text.strip()
@@ -122,18 +133,27 @@ def _offline(claim: Claim, verdict: Verdict, risk: RiskLevel, sensor_summary: st
 
     if verdict is Verdict.CORROBORATED:
         lines.append(spoke)
-        lines.append(f"{sensor_summary} So there is something there to look at together.")
+        follow = (
+            "So there was sound in the room to check together."
+            if claim.modality is Modality.AUDITORY
+            else "So there is something there to look at together."
+        )
+        lines.append(f"{sensor_summary} {follow}")
     elif verdict is Verdict.NO_SENSOR_EVIDENCE:
         lines.append(spoke)
+        window = (
+            "that one short window"
+            if claim.modality is Modality.AUDITORY
+            else "that one frame"
+        )
         lines.append(
-            f"{sensor_summary} I can only tell you what that one frame showed. I can't tell you what you "
+            f"{sensor_summary} I can only tell you what {window} showed. I can't tell you what you "
             "experienced was or wasn't real, and I'm not going to pretend otherwise."
         )
     else:
         lines.append(spoke)
         lines.append(
-            f"{sensor_summary} That means I have nothing reliable to offer either way, so let's not treat it "
-            "as settled."
+            f"{sensor_summary} That is not enough to call it either way, so let's not treat it as settled."
         )
 
     if risk in (RiskLevel.HIGH, RiskLevel.CRITICAL):
