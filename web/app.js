@@ -1287,6 +1287,9 @@ function statCard(label, value, hint, accent) {
     </div>`;
 }
 
+const PICKER_ACTIVE_CLASSES = ["border-brand-500/50", "bg-brand-500/10"];
+const PICKER_IDLE_CLASSES = ["border-white/10", "bg-ink-950/50", "hover:bg-white/5"];
+
 function renderPatientPicker(containerId, rows, role, windowDays = 14) {
   const container = $(containerId);
   if (!rows.length) {
@@ -1299,8 +1302,8 @@ function renderPatientPicker(containerId, rows, role, windowDays = 14) {
       const active = state.selected[role] === row.patient.id;
       return `
       <button class="w-full rounded-xl border px-3 py-3 text-left transition ${
-        active ? "border-brand-500/50 bg-brand-500/10" : "border-white/10 bg-ink-950/50 hover:bg-white/5"
-      }" data-patient="${esc(row.patient.id)}" data-role="${role}">
+        active ? PICKER_ACTIVE_CLASSES.join(" ") : PICKER_IDLE_CLASSES.join(" ")
+      }" aria-pressed="${active}" data-patient="${esc(row.patient.id)}" data-role="${role}">
         <div class="flex items-center gap-3">
           <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-slate-200">${esc(initials(row.patient.display_name))}</span>
           <div class="min-w-0 flex-1">
@@ -1485,8 +1488,9 @@ async function loadCaretakerPatient(patientId) {
 function highlightPicker(containerId, patientId) {
   document.querySelectorAll(`#${containerId} [data-patient]`).forEach((button) => {
     const active = button.dataset.patient === patientId;
-    button.classList.toggle("border-brand-500/50", active);
-    button.classList.toggle("bg-brand-500/10", active);
+    PICKER_ACTIVE_CLASSES.forEach((name) => button.classList.toggle(name, active));
+    PICKER_IDLE_CLASSES.forEach((name) => button.classList.toggle(name, !active));
+    button.setAttribute("aria-pressed", String(active));
   });
 }
 
