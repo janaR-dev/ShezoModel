@@ -7,7 +7,8 @@ reality checks, medication reminders, and therapist-supervised progress tracking
 The repository contains the model, the rules engine, the JSON API and a plain
 HTML/CSS/JS web app (`web/`, Tailwind + Chart.js) with the three role-scoped
 dashboards. The UI does not change the AI contract: the browser sends summarised
-sensor numbers, never video or audio.
+sensor numbers and, when the browser offers speech-to-text, the plain text it
+returned — never video, frames or raw audio.
 
 ---
 
@@ -50,7 +51,8 @@ cannot do the most harmful thing a "reality checker" could do:
    emergency contact path.
 6. **Consent gates the sensors.** Camera/mic samples are dropped unless an open
    session recorded consent for that device. No raw frames or audio are stored —
-   only device-extracted labels and levels.
+   only device-extracted labels and levels, plus the text the browser's own
+   speech service returned for the consented window.
 
 ## Quickstart
 
@@ -88,8 +90,10 @@ the JSON API share an origin and no CORS or second dev server is needed.
 
 **Camera and microphone.** The browser computes brightness, a contrast-normalised
 Laplacian blur estimate, frame-to-frame motion, face count and loudness/speech
-presence with the Web Audio API, then posts those numbers. No frames or audio
-leave the device and nothing is stored.
+presence with the Web Audio API, then posts those numbers. Camera frames and
+microphone audio never reach Shezo, and nothing is stored. The one exception is
+speech-to-text: when the browser offers it, its own speech service may process
+that single check window, and Shezo receives only the words it returns.
 
 **Face detection** runs MediaPipe BlazeFace (short range) from
 `web/vendor/face/` on this device — about 6 MB of wasm plus a 230 KB model,
@@ -98,13 +102,15 @@ experimental Shape Detection API that shipping Chrome does not expose, which is
 why every frame used to report zero faces. Detection runs on the full video
 frame, and the detector's own score becomes the `person` confidence the engine
 sees, so a face in view can corroborate a report about a person. Because a browser cannot
-diarise speakers, `other_speaker` is always `false` from the web app — the model
-therefore never claims the microphone heard a *second* voice. Loudness is also
-never treated as speech: the app only raises its own speech guess when the level
-is both above the room floor and bursty, and the model still reports
-`inconclusive` for that, because a bare energy flag could be a television. Only
-transcribed speech or diarised `other_speaker` evidence can corroborate a report
-of voices.
+separate speakers, `other_speaker` is always `false` from the web app, so the web
+app alone never claims the microphone heard a *second* voice. Loudness is never
+treated as speech: the app only raises its own speech guess when the level is
+both above the room floor and bursty, and the model still reports `inconclusive`
+for that, because a bare energy flag could be a television. A transcript is shown
+to the patient but is not treated as a second voice either: speech-to-text
+transcribes the patient's own voice just as readily, and one microphone cannot
+tell the voices apart. Only a device that actually separates speakers
+(`other_speaker = true`) can corroborate a report of voices.
 
 **Dashboard charts.** Chart.js is vendored in `web/vendor/` and two small plugins
 are registered in `web/app.js`: one badges the latest point of each line (weekly
@@ -159,7 +165,8 @@ A check body:
   "frame": {"labels": {"chair": 0.7}, "brightness": 0.6, "blur": 0.1,
             "faces": 0, "motion": 0.02, "seconds_since_frame": 0.1},
   "audio": {"speech_detected": false, "other_speaker": false,
-            "ambient_db": 30, "duration_s": 3.0, "snr_db": 14}
+            "ambient_db": 30, "duration_s": 3.0, "snr_db": 14,
+            "transcript": ""}
 }
 ```
 
@@ -275,9 +282,9 @@ the seed) before sharing, and keep real patient data out of it.
 - **Single-node.** SQLite and an in-process scheduler; a real deployment needs a
   job runner for reminders and a durable queue for delivery.
 - **No push notifications, no streaming media, coarse browser sensing.** The web
-  app summarises frames and loudness locally; there is no object detector beyond
-  the browser's `FaceDetector`, no speaker diarisation, and no video/audio
-  telemetry. HIPAA/GDPR paperwork and a real delivery provider are still needed.
+  app summarises frames and loudness locally; there is no speaker diarisation and
+  no video or raw-audio telemetry — the only speech that reaches Shezo is the text
+  the browser's own speech service returned. HIPAA/GDPR paperwork and a real delivery provider are still needed.
 - **The web app is a demo, not a deployment.** By default it binds to
   `127.0.0.1` and stores the bearer token in `sessionStorage`. There is still no
   CSRF token, no encrypted database, no session revocation list and no
