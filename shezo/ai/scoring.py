@@ -94,17 +94,28 @@ def assess(
                 "Microphone was not available, so the report could not be tested against a recording.",
             )
         # Loudness is not a voice. A television, music, traffic or a fan crosses any
-        # energy threshold, so only recognised speech content (a transcript) or
-        # diarisation ("another speaker") may corroborate a report of voices. A bare
-        # ``speech_detected`` flag from an energy heuristic never can.
-        if audio.other_speaker or audio.transcript.strip():
+        # energy threshold, so a bare ``speech_detected`` flag never corroborates.
+        # Speech-to-text does not either: it transcribes whatever the microphone
+        # hears, the patient's own voice included, so words alone cannot show that
+        # a *second* voice was in the room. Only diarisation, which actually
+        # separates speakers, can. The words are still shown either way.
+        heard = audio.transcript.strip()
+        if audio.other_speaker:
             return Assessment(
                 Verdict.CORROBORATED,
                 _cap(0.55 + 0.25 * audio.coverage),
                 " ".join(parts),
-                "The microphone recorded speech "
-                + ("from another speaker " if audio.other_speaker else "")
-                + "during the window, so sound a bystander could have heard was present in the room.",
+                "The device separated more than one voice in the window, so sound a bystander "
+                "could have heard was present in the room.",
+            )
+        if heard:
+            return Assessment(
+                Verdict.INCONCLUSIVE,
+                _cap(0.40 + 0.10 * audio.coverage),
+                " ".join(parts),
+                "The microphone picked up words, but one microphone cannot say whose voice they were — "
+                "they may have been your own. The words are shown so you can read them; they are not "
+                "counted as another speaker.",
             )
         if audio.speech_detected:
             return Assessment(

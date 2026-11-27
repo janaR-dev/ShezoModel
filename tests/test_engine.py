@@ -131,7 +131,14 @@ class EngineTests(unittest.TestCase):
         )
         self.assertIs(outcome.check.verdict, Verdict.CORROBORATED)
 
-    def test_transcribed_speech_corroborates_a_report_of_voices(self):
+    def test_speech_transcript_alone_is_never_another_speaker(self):
+        """Words from speech-to-text may be the patient's own voice.
+
+        Regression: a transcript corroborated "I hear voices", so a patient
+        reading their own report aloud (or muttering) would have "matched"
+        their report. The words are still shown; they are not treated as
+        someone else.
+        """
         transcribed = AudioSample(
             duration_s=3.0, speech_detected=True, snr_db=20.0, transcript="someone said her name"
         )
@@ -141,7 +148,38 @@ class EngineTests(unittest.TestCase):
             session_id=self.session.id,
             audio=transcribed,
         )
-        self.assertIs(outcome.check.verdict, Verdict.CORROBORATED)
+        self.assertIs(outcome.check.verdict, Verdict.INCONCLUSIVE)
+        self.assertIn("someone said her name", outcome.check.sensor_summary)
+        self.assertIn("your own", outcome.check.sensor_summary)
+
+    def test_own_claim_read_aloud_is_not_corroborated(self):
+        """The patient's own words in the snippet are still not another speaker."""
+        own = AudioSample(
+            duration_s=3.0,
+            speech_detected=True,
+            snr_db=20.0,
+            transcript="I hear voices talking about me",
+        )
+        outcome = self.engine.run_reality_check(
+            self.patient.id,
+            "I hear voices talking about me.",
+            session_id=self.session.id,
+            audio=own,
+        )
+        self.assertIs(outcome.check.verdict, Verdict.INCONCLUSIVE)
+
+    def test_auditory_narration_names_the_microphone_not_the_camera(self):
+        """A voices report with the camera off must not describe the camera."""
+        diarised = AudioSample(duration_s=3.0, speech_detected=True, other_speaker=True, snr_db=20.0)
+        outcome = self.engine.run_reality_check(
+            self.patient.id,
+            "I hear voices talking about me.",
+            session_id=self.session.id,
+            audio=diarised,
+        )
+        text = f"{outcome.check.headline} {outcome.check.explanation}".lower()
+        self.assertIn("microphone", text)
+        self.assertNotIn("camera picked", text)
 
     def test_consent_gate_drops_camera_when_not_granted(self):
         session = self.engine.open_session(
