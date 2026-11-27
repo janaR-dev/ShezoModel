@@ -28,6 +28,7 @@ from ..models import (
     utcnow,
 )
 from ..storage import Repository, new_id
+from ..text import plural_count
 from . import safety
 from .claims import Claim, parse_claim
 from .grounding import select_steps
@@ -367,7 +368,8 @@ class GroundingEngine:
             else ""
         )
         summary = (
-            f"Session closed after {len(checks)} reality check(s). {distress}"
+            f"Session closed after {plural_count(len(checks), 'reality check', 'reality checks')}. "
+            f"{distress}"
             f" Peak risk: {worst.value}.{closed_by}"
         )
         patient = self.repo.get_patient(session.patient_id)

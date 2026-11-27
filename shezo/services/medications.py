@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional
 
 from ..models import Dose, DoseStatus, ReportKind, Role, parse_ts, utcnow
 from ..storage import Repository, new_id
+from ..text import plural_count
 from .reports import create_report
 
 DEFAULT_GRACE_MINUTES = 60
@@ -99,7 +100,7 @@ def refresh_missed(
             repo,
             patient_id=patient_id,
             kind=ReportKind.MEDICATION_MISSED,
-            title=f"Missed medication — {len(escalated)} dose(s)",
+            title=f"Missed medication — {plural_count(len(escalated), 'dose', 'doses')}",
             summary=f"No confirmation of these doses after {grace_minutes} minutes: {listing}",
             payload={"doses": [dose.public() for dose in escalated]},
             author_id="system",
@@ -187,21 +188,30 @@ def due_reminders(
 def _reminder_message(pending: List[Dose], upcoming: List[Dose], missed: List[Dose]) -> str:
     if missed and pending:
         first = pending[0]
+        count = len(missed)
+        earlier = "1 earlier dose was" if count == 1 else f"{count} earlier doses were"
         return (
-            f"{len(missed)} earlier dose(s) were not confirmed, and {first.medication_name} "
+            f"{earlier} not confirmed, and {first.medication_name} "
             f"{first.medication_dose} is due now. Tell your care team about the missed dose."
         )
     if missed:
+        count = len(missed)
+        if count == 1:
+            return (
+                "1 dose was not confirmed. Take it now if your prescriber said it is safe, "
+                "and tell your care team."
+            )
         return (
-            f"{len(missed)} dose(s) were not confirmed. Take them now if your prescriber said it is safe, "
+            f"{count} doses were not confirmed. Take them now if your prescriber said it is safe, "
             "and tell your care team."
         )
     if pending:
         first = pending[0]
         return f"Time for {first.medication_name} {first.medication_dose}. Tap taken when you have it."
     if upcoming:
+        # The dose row already shows the due time in the reader's timezone.
         first = upcoming[0]
-        return f"Next: {first.medication_name} {first.medication_dose} at {first.due_at[11:16]} UTC."
+        return f"Next up: {first.medication_name} {first.medication_dose}. Tap taken when you have it."
     return "Nothing due right now. Nice work keeping the routine going."
 
 

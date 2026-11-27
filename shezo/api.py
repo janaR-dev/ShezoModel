@@ -26,6 +26,7 @@ from .models import Medication, Note, Role, User, utcnow
 from .services import medications, progress, reports as report_service
 from .services.notifications import build_gateway
 from .storage import Repository, new_id, open_backend
+from .text import plural_count
 
 MAX_BODY_BYTES = 256 * 1024
 ALL_ROLES = (Role.PATIENT, Role.CARETAKER, Role.THERAPIST)
@@ -162,7 +163,10 @@ def patient_reports(ctx: AppContext, params, body, user, token) -> Dict[str, Any
     for report in ctx.repo.list_reports_for_patient(patient.id):
         if report.kind.value in ("reality_check", "session_summary"):
             items.append(report.public())
-    return {"reports": items[:100], "note": f"{len(items)} report(s) shared with your care team"}
+    return {
+        "reports": items[:100],
+        "note": f"{plural_count(len(items), 'report', 'reports')} shared with your care team",
+    }
 
 
 @route("POST", r"/api/patient/sessions", (Role.PATIENT,))
