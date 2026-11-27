@@ -189,10 +189,15 @@ class MicrophoneAnalyzer:
         if sample.duration_s < 0.8:
             return AudioObservation(available=False, coverage=0.2, summary="Audio clip was too short to analyse.")
         coverage = 0.85 if sample.snr_db >= 5 else 0.45
+        # Quote what the device's speech service actually returned, so the patient
+        # can see for themselves what the mic picked up. A single microphone cannot
+        # say whose voice it was, so the quote is shown without being attributed.
+        snippet = " ".join(sample.transcript.split())[:120]
+        quote = f" It picked up: “{snippet}”" if snippet else ""
         if sample.other_speaker:
-            summary = "Microphone recorded another speaker talking during the check."
-        elif sample.transcript.strip():
-            summary = "Microphone recorded speech during the check (a single nearby speaker)."
+            summary = "Microphone recorded a voice that was not yours during the check." + quote
+        elif snippet:
+            summary = f"Microphone heard: “{snippet}”"
         elif sample.speech_detected:
             summary = (
                 "Microphone recorded sound during the check, but the device could not identify "
