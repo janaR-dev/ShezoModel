@@ -42,7 +42,7 @@ const VERDICT_STYLE = {
   },
   no_sensor_evidence: {
     label: "Nothing picked up",
-    cls: "bg-amber-400/10 text-amber-200 ring-amber-400/30",
+    cls: "bg-amber-50 text-amber-800 ring-amber-300",
   },
   inconclusive: {
     label: "Unclear reading",
@@ -52,24 +52,24 @@ const VERDICT_STYLE = {
 
 const RISK_STYLE = {
   low: { label: "Low risk", cls: "bg-white/5 text-slate-300 ring-white/10" },
-  elevated: { label: "Elevated", cls: "bg-amber-400/10 text-amber-200 ring-amber-400/30" },
-  high: { label: "High risk — team alerted", cls: "bg-orange-500/15 text-orange-200 ring-orange-400/30" },
-  critical: { label: "Critical — crisis plan", cls: "bg-rose-500/15 text-rose-200 ring-rose-400/30" },
+  elevated: { label: "Elevated", cls: "bg-amber-50 text-amber-800 ring-amber-300" },
+  high: { label: "High risk — team alerted", cls: "bg-orange-100 text-orange-900 ring-orange-400" },
+  critical: { label: "Critical — crisis plan", cls: "bg-rose-50 text-rose-700 ring-rose-300" },
 };
 
 const TREND_STYLE = {
   improving: { label: "Improving", cls: "bg-brand-500/15 text-brand-300 ring-brand-500/30" },
   stable: { label: "Steady", cls: "bg-slate-400/10 text-slate-300 ring-slate-400/30" },
-  worsening: { label: "Needs attention", cls: "bg-rose-500/15 text-rose-200 ring-rose-400/30" },
+  worsening: { label: "Needs attention", cls: "bg-rose-50 text-rose-700 ring-rose-300" },
   baseline: { label: "Starting point", cls: "bg-white/5 text-slate-300 ring-white/10" },
   no_data: { label: "No data yet", cls: "bg-white/5 text-slate-300 ring-white/10" },
 };
 
 const DOSE_STYLE = {
-  pending: { label: "Due", cls: "bg-amber-400/10 text-amber-200 ring-amber-400/30" },
+  pending: { label: "Due", cls: "bg-amber-50 text-amber-800 ring-amber-300" },
   taken: { label: "Taken", cls: "bg-brand-500/15 text-brand-300 ring-brand-500/30" },
   skipped: { label: "Skipped", cls: "bg-slate-400/10 text-slate-300 ring-slate-400/30" },
-  missed: { label: "Missed", cls: "bg-rose-500/15 text-rose-200 ring-rose-400/30" },
+  missed: { label: "Missed", cls: "bg-rose-50 text-rose-700 ring-rose-300" },
 };
 
 // ─────────────────────────────────────────────────────────────── utilities
@@ -129,8 +129,8 @@ function toast(message, tone = "info") {
   const tones = {
     info: "bg-ink-800 text-slate-100 ring-white/10",
     success: "bg-brand-500/15 text-brand-300 ring-brand-500/30",
-    warn: "bg-amber-400/10 text-amber-200 ring-amber-400/30",
-    error: "bg-rose-500/15 text-rose-200 ring-rose-400/30",
+    warn: "bg-amber-50 text-amber-800 ring-amber-300",
+    error: "bg-rose-50 text-rose-700 ring-rose-300",
   };
   const node = document.createElement("div");
   node.className = `pointer-events-auto max-w-lg rounded-xl px-4 py-2.5 text-sm shadow-panel ring-1 ring-inset ${tones[tone] || tones.info}`;
@@ -315,10 +315,10 @@ function destroyChart(id) {
 
 function setupCharts() {
   if (!window.Chart) return;
-  Chart.defaults.color = "#a8a29e";
+  Chart.defaults.color = "#475569";
   Chart.defaults.font.family = 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
   Chart.defaults.font.size = 11;
-  Chart.defaults.borderColor = "rgba(168, 162, 158, 0.14)";
+  Chart.defaults.borderColor = "rgba(15, 23, 42, 0.10)";
 
   // Plugin 1: badge on the latest value of every line dataset.
   Chart.register({
@@ -340,7 +340,7 @@ function setupCharts() {
         ctx.fillStyle = color;
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = "#1a1720";
+        ctx.strokeStyle = "#ffffff";
         ctx.stroke();
 
         const text = dataset.suffix === "%" ? `${Math.round(value)}%` : Number(value).toFixed(1);
@@ -348,7 +348,7 @@ function setupCharts() {
         const width = ctx.measureText(text).width + 12;
         const x = Math.min(last.x + 8, chart.chartArea.right - width - 2);
         const y = Math.max(last.y - 20, chart.chartArea.top + 2);
-        ctx.fillStyle = "rgba(26, 23, 32, 0.92)";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
         ctx.strokeStyle = hexAlpha(color, 0.45);
         ctx.lineWidth = 1;
         if (ctx.roundRect) {
@@ -378,11 +378,11 @@ function setupCharts() {
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#e7e5e4";
+      ctx.fillStyle = "#0f172a";
       ctx.font = "600 18px Inter, system-ui, sans-serif";
       ctx.fillText(options.text, x, y - 6);
       if (options.subtext) {
-        ctx.fillStyle = "#a8a29e";
+        ctx.fillStyle = "#64748b";
         ctx.font = "500 10px Inter, system-ui, sans-serif";
         ctx.fillText(options.subtext, x, y + 12);
       }
@@ -423,8 +423,8 @@ function lineChart(canvasId, config) {
           labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: "circle" },
         },
         tooltip: {
-          backgroundColor: "rgba(26, 23, 32, 0.95)",
-          borderColor: "rgba(168, 162, 158, 0.22)",
+          backgroundColor: "rgba(255, 255, 255, 0.98)",
+          borderColor: "rgba(15, 23, 42, 0.12)",
           borderWidth: 1,
           padding: 10,
           callbacks: {
@@ -437,7 +437,7 @@ function lineChart(canvasId, config) {
         y: {
           beginAtZero: config.minZero !== false,
           suggestedMax: config.max,
-          grid: { color: "rgba(168, 162, 158, 0.08)" },
+          grid: { color: "rgba(15, 23, 42, 0.07)" },
           ticks: { maxTicksLimit: 5, callback: (value) => (config.suffix ? `${value}${config.suffix}` : value) },
         },
       },
@@ -457,7 +457,7 @@ function doughnutChart(canvasId, config) {
         {
           data: config.values,
           backgroundColor: config.colors,
-          borderColor: "#1a1720",
+          borderColor: "#ffffff",
           borderWidth: 2,
           hoverOffset: 3,
         },
@@ -550,8 +550,8 @@ function renderReminders(reminders) {
       : adherence >= 80
         ? "bg-brand-500/15 text-brand-300 ring-brand-500/30"
         : adherence >= 50
-          ? "bg-amber-400/15 text-amber-200 ring-amber-400/30"
-          : "bg-rose-500/15 text-rose-200 ring-rose-400/30"
+          ? "bg-amber-100 text-amber-900 ring-amber-400"
+          : "bg-rose-50 text-rose-700 ring-rose-300"
   }`;
 
   const rows = [];
@@ -640,7 +640,7 @@ function renderAdherenceChart(progress) {
   doughnutChart("chart-patient-adherence", {
     labels: ["Taken", "Skipped", "Missed"],
     values: [progress.adherence.taken, progress.adherence.skipped, progress.adherence.missed],
-    colors: ["#a9b4ee", "#78716c", "#f43f5e"],
+    colors: ["#c2410c", "#94a3b8", "#e11d48"],
     center: pct(progress.adherence.adherence_pct, "—"),
     subtext: "settled doses",
   });
@@ -1312,7 +1312,7 @@ function renderPatientPicker(containerId, rows, role, windowDays = 14) {
           </div>
           <span class="chip ${trend.cls}">${trend.label}</span>
         </div>
-        ${row.escalations ? `<p class="mt-2 text-[11px] font-medium text-rose-200">${plural(row.escalations, "escalation", "escalations")} in the last ${plural(windowDays, "day", "days")}</p>` : ""}
+        ${row.escalations ? `<p class="mt-2 text-[11px] font-medium text-rose-600">${plural(row.escalations, "escalation", "escalations")} in the last ${plural(windowDays, "day", "days")}</p>` : ""}
       </button>`;
     })
     .join("");
@@ -1342,7 +1342,7 @@ function progressDetailHtml(progress, prefix) {
       <div class="rounded-xl bg-white/5 px-3 py-2"><p class="text-[11px] text-slate-400">Sessions</p><p class="text-lg font-semibold text-white">${sessions.count}</p></div>
       <div class="rounded-xl bg-white/5 px-3 py-2"><p class="text-[11px] text-slate-400">Avg relief</p><p class="text-lg font-semibold text-white">${num(sessions.avg_relief, 1)}</p></div>
       <div class="rounded-xl bg-white/5 px-3 py-2"><p class="text-[11px] text-slate-400">Checks</p><p class="text-lg font-semibold text-white">${checks.count}</p></div>
-      <div class="rounded-xl bg-white/5 px-3 py-2"><p class="text-[11px] text-slate-400">Escalations</p><p class="text-lg font-semibold ${checks.escalated ? "text-rose-200" : "text-white"}">${checks.escalated}</p></div>
+      <div class="rounded-xl bg-white/5 px-3 py-2"><p class="text-[11px] text-slate-400">Escalations</p><p class="text-lg font-semibold ${checks.escalated ? "text-rose-600" : "text-white"}">${checks.escalated}</p></div>
     </div>
     <div class="grid gap-4 lg:grid-cols-2">
       <div>
@@ -1374,15 +1374,15 @@ function drawProgressCharts(progress, prefix) {
   const labels = weeks.map((week) => new Date(week.week_start).toLocaleDateString(undefined, { month: "short", day: "numeric" }));
   lineChart(`${prefix}-adherence`, {
     labels,
-    series: [{ label: "Adherence", data: weeks.map((week) => week.adherence_pct), color: "#fbbf24", suffix: "%" }],
+    series: [{ label: "Adherence", data: weeks.map((week) => week.adherence_pct), color: "#c2410c", suffix: "%" }],
     max: 100,
     suffix: "%",
   });
   lineChart(`${prefix}-distress`, {
     labels,
     series: [
-      { label: "Start", data: weeks.map((week) => week.avg_distress_start), color: "#a8a29e" },
-      { label: "End", data: weeks.map((week) => week.avg_distress_end), color: "#a9b4ee" },
+      { label: "Start", data: weeks.map((week) => week.avg_distress_start), color: "#94a3b8" },
+      { label: "End", data: weeks.map((week) => week.avg_distress_end), color: "#1d4ed8" },
     ],
     max: 10,
     minZero: false,
@@ -1391,7 +1391,7 @@ function drawProgressCharts(progress, prefix) {
   doughnutChart(`${prefix}-verdicts`, {
     labels: ["Matched", "No evidence", "Unusable"],
     values: [verdicts.corroborated, verdicts.no_sensor_evidence, verdicts.inconclusive],
-    colors: ["#a9b4ee", "#fbbf24", "#78716c"],
+    colors: ["#c2410c", "#f59e0b", "#94a3b8"],
     center: String(progress.reality_checks.count),
     subtext: "checks",
   });
@@ -1400,7 +1400,7 @@ function drawProgressCharts(progress, prefix) {
 function reportCard(report, base) {
   const acknowledged = (report.recipients || []).some((recipient) => recipient.acknowledged_at);
   const urgent = report.urgent
-    ? '<span class="chip bg-rose-500/20 text-rose-100 ring-rose-400/40">Urgent</span>'
+    ? '<span class="chip bg-rose-600 text-paper ring-rose-600">Urgent</span>'
     : "";
   return `
     <div class="rounded-xl border border-white/10 bg-ink-950/50 p-3">
@@ -1457,8 +1457,8 @@ async function loadCaretaker() {
   $("caretaker-stats").innerHTML = [
     statCard("Patients", String(summary.patients ?? dash.patients.length), "On your care team"),
     statCard("Average adherence", pct(summary.avg_adherence_pct), `Settled doses, last ${plural(windowDays, "day", "days")}`),
-    statCard("Escalations", String(summary.escalations ?? 0), "High or critical checks", summary.escalations ? "text-rose-200" : ""),
-    statCard("Open reports", String(openReports), "Waiting for acknowledgement", openReports ? "text-amber-200" : ""),
+    statCard("Escalations", String(summary.escalations ?? 0), "High or critical checks", summary.escalations ? "text-rose-600" : ""),
+    statCard("Open reports", String(openReports), "Waiting for acknowledgement", openReports ? "text-amber-700" : ""),
   ].join("");
 
   if (!dash.patients.length) {
@@ -1502,7 +1502,7 @@ async function loadTherapist() {
 
   $("therapist-stats").innerHTML = [
     statCard("Caseload", String(dash.patients.length), "Assigned patients"),
-    statCard("Escalations", String(dash.unassigned_alerts ?? 0), "High or critical checks", dash.unassigned_alerts ? "text-rose-200" : ""),
+    statCard("Escalations", String(dash.unassigned_alerts ?? 0), "High or critical checks", dash.unassigned_alerts ? "text-rose-600" : ""),
     statCard("Reports", String(dash.inbox.length), `${openReports} unacknowledged`),
     statCard("Retention", `${windowDays} d`, "Tracking window"),
   ].join("");
@@ -1571,7 +1571,7 @@ async function loadTherapistPatient(patientId) {
       <details class="rounded-lg border border-white/10 bg-ink-950/50 px-3 py-2">
         <summary class="flex cursor-pointer list-none items-center gap-2">
           <span class="min-w-0 flex-1 truncate text-xs text-slate-200">${esc(report.title)}</span>
-          ${report.urgent ? '<span class="chip bg-rose-500/20 text-rose-100 ring-rose-400/40">Urgent</span>' : ""}
+          ${report.urgent ? '<span class="chip bg-rose-600 text-paper ring-rose-600">Urgent</span>' : ""}
           <span class="text-[10px] text-slate-500">${esc(when(report.created_at))}</span>
         </summary>
         <p class="mt-2 whitespace-pre-line text-[11px] leading-relaxed text-slate-400">${esc(report.summary)}</p>
