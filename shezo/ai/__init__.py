@@ -14,7 +14,7 @@ from .perception import (
     audio_from_dict,
     frame_from_dict,
 )
-from .safety import CRISIS_RESOURCES, DISCLOSURE, SafetyAssessment, screen
+from .safety import CRISIS_RESOURCES, DISCLOSURE, SafetyAssessment, screen, screen_free_text
 from .scoring import Assessment, assess
 
 __all__ = [
@@ -41,6 +41,7 @@ __all__ = [
     "DISCLOSURE",
     "SafetyAssessment",
     "screen",
+    "screen_free_text",
     "Assessment",
     "assess",
 ]

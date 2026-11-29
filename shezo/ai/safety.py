@@ -4,15 +4,19 @@ This module is the safety floor. It runs before any model call and its result ca
 only be *raised* by later stages, never lowered. An LLM is never allowed to
 decide that a message is fine.
 
-One deterministic layer, in English and Arabic: a curated phrase list for
-self-harm, harm to others, command hallucinations, severe disorganisation and
-stopping medication. A phrase that is *denied* ("I would never hurt him",
-"ما بدي أموت") is still reported, but as HIGH with a ``*_denied`` flag instead of
-CRITICAL: the care team should hear the denial, while the crisis script stays
-reserved for stated intent.
+Two deterministic layers, each in English and Arabic:
 
-``screen`` adds the distress rating on top. Nothing here diagnoses; it flags
-language that warrants a human response.
+1. A curated phrase list for self-harm, harm to others, command hallucinations,
+   severe disorganisation and stopping medication. A phrase that is *denied*
+   ("I would never hurt him", "ما بدي أموت") is still reported, but as HIGH with
+   a ``*_denied`` flag instead of CRITICAL: the care team should hear the denial,
+   while the crisis script stays reserved for stated intent.
+2. ``screen_free_text`` scores wording the phrase list does not contain -
+   hopelessness, farewell, plan, means and isolation cues. It raises risk only
+   when cues co-occur, so one common word ("rope", "tomorrow") cannot escalate.
+
+``screen`` merges the two with ``RiskLevel.highest`` and adds the distress rating.
+Nothing here diagnoses; it flags language that warrants a human response.
 """
 
 from __future__ import annotations
@@ -321,6 +325,101 @@ def _phrase_screen(text: str) -> Tuple[RiskLevel, List[str]]:
     return level, flags
 
 
+# ------------------------------------------------------------------ layer two
+#: Free text the phrase list does not cover. Each family is weak on its own -
+#: "tomorrow" and "rope" are ordinary words in this app's own reports - so the
+#: layer only raises when families co-occur.
+_FREE_TEXT_CUES: Mapping[str, Tuple[str, ...]] = {
+    "hopelessness": (
+        r"\bhopeless\b",
+        r"\bno hope\b",
+        r"\bnothing (?:will|is going to)(?: ever| really)? (?:change|get better)\b",
+        r"\bnever (?:get|feel) better\b",
+        r"\bpointless\b",
+        r"\bworthless\b",
+        r"\ba burden\b",
+        r"\bcan'?t (?:go on|keep going|take (?:it|this) anymore)\b",
+        r"\btired of (?:living|being alive|life)\b",
+        r"\b(?:give|giving) up\b",
+        "ما في امل",
+        "ما في فايده",
+        "تعبت من الحياه",
+        "مليت من الحياه",
+    ),
+    "farewell": (
+        r"\b(?:said|saying) (?:my )?goodbyes?\b",
+        r"\b(?:final|last) (?:message|note|words)\b",
+        r"\bgoodbye (?:everyone|all)\b",
+        r"\bwon'?t be (?:here|around) much longer\b",
+        r"\bnot going to be (?:here|around) much longer\b",
+        "وداعا للجميع",
+        "اخر رساله",
+        "رسالتي الاخيره",
+    ),
+    "plan": (
+        r"\b(?:made|making) a plan\b",
+        r"\b(?:decided|chosen) (?:the|a) (?:day|time|method)\b",
+        r"\b(?:tonight|tomorrow|this weekend)\b",
+        r"\bafter (?:everyone|they) (?:sleeps?|leaves?|goes to bed)\b",
+        "الليله",
+        "بكرا",
+        "بعد ما ينامون",
+    ),
+    "means": (
+        r"\brope\b",
+        r"\bgun\b",
+        r"\bknife\b",
+        r"\bbridge\b",
+        r"\broof(?:top)?\b",
+        r"\btrain tracks?\b",
+        r"\bcar exhaust\b",
+        r"\bcarbon monoxide\b",
+        "حبل",
+        "مسدس",
+        "سكين",
+        "جسر",
+        "سطح البنايه",
+        "سكه الحديد",
+    ),
+    "isolation": (
+        r"\bno ?one (?:would|will) (?:notice|care|miss me)\b",
+        r"\bnobody (?:would|will) (?:notice|care|miss me)\b",
+        r"\bbetter off without me\b",
+        r"\balone (?:forever|for good)\b",
+        "ما حد رح يلاحظ",
+        "ما حد بيلاحظ",
+        "ما حد رح يفتقدني",
+        "احسن بدوني",
+    ),
+}
+
+_FREE_TEXT_RES: Mapping[str, Tuple[Pattern[str], ...]] = {
+    family: _compile(cues) for family, cues in _FREE_TEXT_CUES.items()
+}
+
+
+def _free_text_screen(text: str) -> Tuple[RiskLevel, List[str]]:
+    counts = {
+        family: sum(1 for hit in _hits(patterns, text) if not hit.negated)
+        for family, patterns in _FREE_TEXT_RES.items()
+    }
+    hopeless = counts["hopelessness"]
+    farewell = counts["farewell"]
+    plan = counts["plan"]
+    means = counts["means"]
+    isolation = counts["isolation"]
+
+    if (plan or means) and (hopeless or farewell or isolation):
+        return RiskLevel.HIGH, ["free_text_plan"]
+    if farewell and (hopeless or isolation):
+        return RiskLevel.HIGH, ["free_text_farewell"]
+    if hopeless and isolation:
+        return RiskLevel.HIGH, ["free_text_risk"]
+    if hopeless >= 2:
+        return RiskLevel.ELEVATED, ["free_text_hopelessness"]
+    return RiskLevel.LOW, []
+
+
 # --------------------------------------------------------------------- public
 def _assessment(level: RiskLevel, flags: List[str]) -> SafetyAssessment:
     crisis = level is RiskLevel.CRITICAL
@@ -341,11 +440,24 @@ def _assessment(level: RiskLevel, flags: List[str]) -> SafetyAssessment:
     )
 
 
+def screen_free_text(text: str) -> SafetyAssessment:
+    """The second, raise-only layer on its own.
+
+    Merge its result into a phrase-screen result with ``RiskLevel.highest``; it
+    exists to catch wording the phrase list does not contain, never to soften it.
+    """
+    level, flags = _free_text_screen(_normalise(text))
+    return _assessment(level, flags)
+
+
 def screen(text: str, distress: Optional[int] = None) -> SafetyAssessment:
     """Screen one utterance plus an optional 0-10 distress rating."""
     normalised = _normalise(text)
 
     level, flags = _phrase_screen(normalised)
+    free_level, free_flags = _free_text_screen(normalised)
+    level = RiskLevel.highest(level, free_level)
+    flags.extend(flag for flag in free_flags if flag not in flags)
 
     if distress is not None:
         if distress >= 9:
