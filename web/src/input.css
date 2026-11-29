@@ -4,21 +4,22 @@
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   body {
     -webkit-font-smoothing: antialiased;
-    background-color: #121016;
+    background-color: #f4f6fb;
+    color: #1e293b;
     font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif;
   }
 
   ::selection {
-    background: rgba(143, 157, 230, 0.32);
+    background: rgba(234, 88, 12, 0.22);
   }
 
   :focus-visible {
-    outline: 2px solid #a9b4ee;
+    outline: 2px solid #c2410c;
     outline-offset: 2px;
   }
 }
@@ -27,55 +28,65 @@
   /* Panels carry no padding of their own: head and body do, so a panel with a
      header is not inset twice. */
   .panel {
-    @apply rounded-xl border border-white/10 bg-ink-900;
+    @apply rounded-2xl border-2 border-navy-900/10 bg-paper shadow-panel;
   }
 
-  /* A faint band separates a card's title from its content. */
+  /* A faint tinted band separates a card's title from its content. */
   .panel-head {
-    @apply flex flex-wrap items-center justify-between gap-3 border-b border-white/10
-      bg-white/[0.02] px-5 py-4;
+    @apply flex flex-wrap items-center justify-between gap-3 border-b-2 border-navy-900/5
+      bg-ink-950/70 px-5 py-3.5;
   }
 
   .panel-body {
-    @apply px-5 py-4;
+    @apply px-5 py-5;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ring-white/10;
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold
+      uppercase tracking-wider ring-1 ring-inset ring-white/10;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition
-      disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black
+      uppercase tracking-wider transition disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .btn-primary {
-    @apply btn bg-brand-500 text-ink-950 hover:bg-brand-400;
+    @apply btn bg-brand-500 text-paper shadow-md shadow-brand-500/25 hover:bg-brand-400
+      active:translate-y-px;
+  }
+
+  /* A disabled primary action should read as unavailable, not as a faded
+     call to action waiting to be pressed. */
+  .btn-primary:disabled {
+    @apply bg-ink-800 text-slate-500 opacity-100 shadow-none;
   }
 
   .btn-ghost {
-    @apply btn border border-white/15 bg-white/5 text-slate-100 hover:bg-white/10;
+    @apply btn border-2 border-navy-900/15 bg-paper text-navy-900 hover:border-navy-900/30
+      hover:bg-ink-950;
   }
 
   .btn-quiet {
-    @apply btn px-3 py-1.5 text-xs text-slate-300 hover:bg-white/10;
+    @apply btn px-3 py-1.5 text-slate-500 hover:bg-ink-950 hover:text-brand-500;
   }
 
   .field {
-    @apply w-full rounded-lg border border-white/15 bg-ink-950 px-3.5 py-2.5 text-sm text-slate-100
-      placeholder:text-slate-500 focus:border-brand-400 focus:outline-none;
+    @apply w-full rounded-xl border-2 border-navy-900/10 bg-paper px-3.5 py-2.5 text-sm font-medium
+      text-navy-900 placeholder:font-normal placeholder:text-slate-500 focus:border-brand-500
+      focus:outline-none focus:ring-4 focus:ring-brand-500/15;
   }
 
   .label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400;
+    @apply mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500;
   }
 
   .stat-label {
-    @apply text-xs font-medium uppercase tracking-wider text-slate-400;
+    @apply text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500;
   }
 
   .stat-value {
-    @apply mt-1 text-2xl font-semibold tracking-tight text-white;
+    @apply mt-1 text-2xl font-black tracking-tight text-navy-900;
   }
 
   .muted {
@@ -83,8 +94,18 @@
   }
 
   .step-num {
-    @apply grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-500/15 text-xs font-semibold text-brand-300 ring-1 ring-inset ring-brand-500/30;
+    @apply grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brand-500 text-[11px]
+      font-black text-paper shadow-sm;
   }
+}
+
+/* Card titles are small heavy uppercase labels, the way the reference labels
+   its sections; plain h2 styling would otherwise inherit body size. */
+.panel-head h2 {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 /* Charts are drawn by Chart.js on a canvas; keep them from growing forever. */
