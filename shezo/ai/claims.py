@@ -16,16 +16,18 @@ from ..models import Modality
 _VISUAL_CUES = (
     "see", "seeing", "saw", "look", "looking", "watch", "watching", "staring",
     "standing", "there's", "there is", "there was", "in the corner", "shadow",
-    "figure", "silhouette", "face", "eyes", "hand", "apparition", "ghost",
-    "camera", "screen", "light", "flash", "blood", "bug", "spider", "snake",
-    "insect", "moving", "crawl", "out the window", "behind me",
+    "shadows", "figure", "figures", "silhouette", "face", "faces", "eyes",
+    "hand", "hands", "apparition", "ghost", "ghosts", "camera", "cameras",
+    "screen", "screens", "light", "lights", "flash", "flashes", "blood",
+    "bug", "bugs", "spider", "spiders", "snake", "snakes", "insect",
+    "insects", "moving", "crawl", "crawling", "out the window", "behind me",
 )
 
 _AUDITORY_CUES = (
-    "hear", "hearing", "heard", "voice", "voices", "whisper", "whispering",
-    "talking", "speaking", "says", "said", "noise", "music", "buzzing",
-    "humming", "screaming", "calling my name", "knocking", "static",
-    "tells me", "told me",
+    "hear", "hearing", "heard", "voice", "voices", "whisper", "whispers",
+    "whispering", "talking", "speak", "speaks", "speaking", "says", "said",
+    "noise", "noises", "music", "buzzing", "humming", "screaming",
+    "calling my name", "knocking", "static", "tells me", "told me",
 )
 
 _COMMAND_CUES = (
@@ -60,10 +62,11 @@ _CHECK_CUES = (
 
 _WORD_RE = re.compile(r"[a-z0-9']+")
 
-#: One alternation per cue family instead of one regex search per cue. This is
-#: behaviourally identical to ``any(cue in text for cue in cues)`` (and, for the
-#: entity lexicon, to ``any(\bword\b in text ...)``); it just replaces ~50 separate
-#: searches per check with one, which is the only hot loop in claim parsing.
+#: One alternation per cue family instead of one regex search per cue: ~50
+#: separate searches per check became one, which matters because claim parsing is
+#: the only hot loop. The visual and auditory lexicons are word-bounded, so "see"
+#: no longer fires on "foresee" or "hand" on "handsome"; every inflected form a
+#: cue needs is listed explicitly instead.
 
 def _any_cue(cues: tuple) -> "re.Pattern[str]":
     ordered = sorted(cues, key=len, reverse=True)
@@ -75,8 +78,8 @@ def _whole_word(words: tuple) -> "re.Pattern[str]":
     return re.compile(r"\b(?:" + "|".join(re.escape(word) for word in ordered) + r")\b")
 
 
-_VISUAL_RE = _any_cue(_VISUAL_CUES)
-_AUDITORY_RE = _any_cue(_AUDITORY_CUES)
+_VISUAL_RE = _whole_word(_VISUAL_CUES)
+_AUDITORY_RE = _whole_word(_AUDITORY_CUES)
 _COMMAND_RE = _any_cue(_COMMAND_CUES)
 _CHECK_RE = _any_cue(_CHECK_CUES)
 _ENTITY_RES = {
