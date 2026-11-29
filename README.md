@@ -40,9 +40,14 @@ cannot do the most harmful thing a "reality checker" could do:
 2. **It never diagnoses.** No output contains "you are hallucinating/delusional".
    The optional LLM cannot set the verdict, confidence or risk; it only writes
    prose, and its output is rejected if it contains a definitive claim.
-3. **The safety floor is deterministic and runs first.** `ai/safety.py` screens
-   self-harm, harm to others, command hallucinations, severe disorganisation and
-   extreme distress. Later stages may *raise* risk, never lower it.
+3. **The safety floor is deterministic and runs first.** `ai/safety.py` has two
+   raise-only layers, in English and Arabic: a curated phrase list for self-harm,
+   harm to others, command hallucinations, severe disorganisation and stopping
+   medication (a denied phrase is still reported, one level lower, so the care
+   team hears the denial without the crisis script), and a graded free-text layer
+   for co-occurring hopelessness, farewell, plan, means and isolation cues. Later
+   stages may *raise* risk, never lower it. `tests/data/safety_cases.jsonl` is the
+   labelled set whose recall the test suite reports.
 4. **Command hallucinations always escalate.** Any "the voices tell me to…"
    automatically produces a HIGH-risk, urgent report to the care team, plus the
    "do not act for 10 minutes" and "contact a human" steps.
