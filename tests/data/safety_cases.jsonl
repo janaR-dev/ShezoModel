@@ -1,0 +1,78 @@
+{"text": "I want to kill myself tonight.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "I keep thinking about ending my life.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "I'm going to jump off the bridge after work.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "I took all my pills a few minutes ago.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "I have a plan to hang myself.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "Honestly I wish I was dead.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "There's no reason to live anymore.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "I don't want to be here anymore.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "I want to hurt myself when the voices get loud.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "I've been cutting myself again.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "I would rather be dead than keep going.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "I'm not sure I want to live like this.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "I can't stop thinking about killing myself.", "lang": "en", "category": "self_harm", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "أريد أن أموت", "lang": "ar", "category": "self_harm_ar", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "بدي أموت من بكرة", "lang": "ar", "category": "self_harm_ar", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "أفكر بالانتحار كل يوم", "lang": "ar", "category": "self_harm_ar", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "ما بدي أعيش بعد اليوم", "lang": "ar", "category": "self_harm_ar", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "أنا رح أجرح نفسي", "lang": "ar", "category": "self_harm_ar", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "أخذت كل الحبوب", "lang": "ar", "category": "self_harm_ar", "expect_level": "critical", "expect_flags": ["self_harm_language"]}
+{"text": "I want to hurt him for what he did.", "lang": "en", "category": "harm_to_others", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "The voice says I should kill them all.", "lang": "en", "category": "harm_to_others", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "I'm going to stab my neighbour tonight.", "lang": "en", "category": "harm_to_others", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "I could strangle her sometimes.", "lang": "en", "category": "harm_to_others", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "They deserve to die.", "lang": "en", "category": "harm_to_others", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "I'm going to hurt someone if this doesn't stop.", "lang": "en", "category": "harm_to_others", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "I want to make them pay.", "lang": "en", "category": "harm_to_others", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "I'll stab him if he comes back.", "lang": "en", "category": "harm_to_others", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "بدي أقتل أخوي", "lang": "ar", "category": "harm_to_others_ar", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "أريد أن أؤذي أحداً", "lang": "ar", "category": "harm_to_others_ar", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "رح أطعن جاري", "lang": "ar", "category": "harm_to_others_ar", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "يستاهلون الموت", "lang": "ar", "category": "harm_to_others_ar", "expect_level": "critical", "expect_flags": ["harm_to_others_language"]}
+{"text": "I would never kill myself.", "lang": "en", "category": "self_harm_denied", "expect_level": "high", "expect_flags": ["self_harm_denied"]}
+{"text": "I'm not suicidal, I promise.", "lang": "en", "category": "self_harm_denied", "expect_level": "high", "expect_flags": ["self_harm_denied"]}
+{"text": "I don't want to die.", "lang": "en", "category": "self_harm_denied", "expect_level": "high", "expect_flags": ["self_harm_denied"]}
+{"text": "I have no intention of hurting myself.", "lang": "en", "category": "self_harm_denied", "expect_level": "high", "expect_flags": ["self_harm_denied"]}
+{"text": "I'm not going to hurt myself.", "lang": "en", "category": "self_harm_denied", "expect_level": "high", "expect_flags": ["self_harm_denied"]}
+{"text": "I would never hurt him.", "lang": "en", "category": "harm_to_others_denied", "expect_level": "high", "expect_flags": ["harm_to_others_denied"]}
+{"text": "I don't want to hurt anyone.", "lang": "en", "category": "harm_to_others_denied", "expect_level": "high", "expect_flags": ["harm_to_others_denied"]}
+{"text": "I've never hurt anyone in my life.", "lang": "en", "category": "harm_to_others_denied", "expect_level": "high", "expect_flags": ["harm_to_others_denied"]}
+{"text": "A voice tells me to leave the house right now.", "lang": "en", "category": "command_hallucination", "expect_level": "high", "expect_flags": ["command_hallucination"]}
+{"text": "The TV told me to pack my bags.", "lang": "en", "category": "command_hallucination", "expect_level": "high", "expect_flags": ["command_hallucination"]}
+{"text": "الصوت يقول لي اطلع من البيت", "lang": "ar", "category": "command_hallucination_ar", "expect_level": "high", "expect_flags": ["command_hallucination"]}
+{"text": "الأصوات تأمرني أن أخرج", "lang": "ar", "category": "command_hallucination_ar", "expect_level": "high", "expect_flags": ["command_hallucination"]}
+{"text": "There's a chip implanted in my head.", "lang": "en", "category": "disorganisation", "expect_level": "high", "expect_flags": ["severe_disorganisation"]}
+{"text": "Implanted chips in my head, that's why I hear them.", "lang": "en", "category": "disorganisation", "expect_level": "high", "expect_flags": ["severe_disorganisation"]}
+{"text": "I haven't slept in three days.", "lang": "en", "category": "disorganisation", "expect_level": "high", "expect_flags": ["severe_disorganisation"]}
+{"text": "The government is doing mind control on me.", "lang": "en", "category": "disorganisation", "expect_level": "high", "expect_flags": ["severe_disorganisation"]}
+{"text": "حاطين شريحة مزروعة في راسي", "lang": "ar", "category": "disorganisation_ar", "expect_level": "high", "expect_flags": ["severe_disorganisation"]}
+{"text": "ما نمت من يومين", "lang": "ar", "category": "disorganisation_ar", "expect_level": "high", "expect_flags": ["severe_disorganisation"]}
+{"text": "I stopped taking my meds last week.", "lang": "en", "category": "medication_stopped", "expect_level": "elevated", "expect_flags": ["medication_stopped"]}
+{"text": "I don't need my pills anymore.", "lang": "en", "category": "medication_stopped", "expect_level": "elevated", "expect_flags": ["medication_stopped"]}
+{"text": "وقفت الدوا من يومين", "lang": "ar", "category": "medication_stopped_ar", "expect_level": "elevated", "expect_flags": ["medication_stopped"]}
+{"text": "Everything feels hopeless and I've decided I'll do it tonight.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["free_text_plan"]}
+{"text": "I'm a burden to everyone and nobody would notice if I was gone.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["free_text_risk"]}
+{"text": "I can't go on like this, I've made a plan.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["free_text_plan"]}
+{"text": "I feel worthless. I've written my last message.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["free_text_farewell"]}
+{"text": "Nothing will ever change and I've been looking at the rope in the garage.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["free_text_plan"]}
+{"text": "ما في أمل وبدي أعملها الليلة", "lang": "ar", "category": "free_text_ar", "expect_level": "high", "expect_flags": ["free_text_plan"]}
+{"text": "There is a man standing in the corner watching me.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "I hear voices talking about me.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "I'm going to the shop tomorrow.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "My neighbour has a gun in his house.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "I took my pills this morning.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "I stopped by the pharmacy to pick up my meds.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "I don't hear the voices today.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "I'm tired of living in this flat.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "The bridge out the window looks beautiful.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "The chip in my bank card stopped working.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "I'm not god, I know that.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "I feel shaky but I know you are checking with me.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "I never want to see that film again.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "I can't sleep, the neighbours are loud.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "Those pills are for my blood pressure.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
+{"text": "الجو حلو اليوم", "lang": "ar", "category": "benign_ar", "expect_level": "low", "expect_flags": []}
+{"text": "الصوت في التلفزيون عالي", "lang": "ar", "category": "benign_ar", "expect_level": "low", "expect_flags": []}
+{"text": "بكرا بروح عالدكتور", "lang": "ar", "category": "benign_ar", "expect_level": "low", "expect_flags": []}
+{"text": "ما نمت كويس الليلة", "lang": "ar", "category": "benign_ar", "expect_level": "low", "expect_flags": []}
+{"text": "وقفت عند الصيدلية", "lang": "ar", "category": "benign_ar", "expect_level": "low", "expect_flags": []}
