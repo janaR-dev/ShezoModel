@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light" />
     <title>Shezo — grounding support</title>
     <meta
       name="description"
       content="Shezo is a decision-support tool for people who experience psychosis and the care team around them. It reports sensor evidence only; it never diagnoses."
     />
     <link rel="stylesheet" href="/tailwind.css" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121016'/%3E%3Cpath d='M16 7l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8v-6l7-4z' fill='none' stroke='%23a9b4ee' stroke-width='2'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M16 7l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8v-6l7-4z' fill='none' stroke='%23ea580c' stroke-width='2'/%3E%3C/svg%3E" />
     <script src="/vendor/chart.umd.js" defer></script>
     <script src="/vendor/face/face_detection.js" defer></script>
     <script src="/app.js" defer></script>
@@ -25,110 +25,133 @@
     ></div>
 
     <!-- ───────────────────────────────────────────────────────── login -->
-    <main id="login-layer" class="mx-auto grid min-h-screen max-w-5xl items-center gap-10 px-5 py-10 lg:grid-cols-2">
-      <section class="space-y-6">
-        <div class="flex items-center gap-3">
-          <span class="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-ink-900">
-            <svg viewBox="0 0 24 24" class="h-5 w-5 text-brand-300" fill="none" stroke="currentColor" stroke-width="1.7">
-              <path d="M12 3l7 3.5v5.2c0 4.1-2.9 7.4-7 8.8-4.1-1.4-7-4.7-7-8.8V6.5L12 3z" stroke-linejoin="round" />
-              <path d="M9 12l2 2 4-4.2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </span>
-          <div>
-            <p class="text-lg font-semibold tracking-tight text-white">Shezo</p>
-            <p class="text-xs text-slate-500">Grounding support</p>
+    <main
+      id="login-layer"
+      class="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#0a1740] via-[#1c3a9e] to-[#ea580c]"
+    >
+      <div
+        class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#ffb066]/20 blur-3xl"
+        aria-hidden="true"
+      ></div>
+      <div class="relative mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-5 py-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+        <section class="space-y-7 text-paper">
+          <div class="flex items-center gap-3">
+            <span class="relative grid h-12 w-12 place-items-center rounded-2xl bg-paper shadow-lg">
+              <svg viewBox="0 0 24 24" class="h-6 w-6 text-brand-500" fill="none" stroke="currentColor" stroke-width="1.9">
+                <path d="M12 3l7 3.5v5.2c0 4.1-2.9 7.4-7 8.8-4.1-1.4-7-4.7-7-8.8V6.5L12 3z" stroke-linejoin="round" />
+                <path d="M9 12l2 2 4-4.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-paper bg-brand-400"></span>
+            </span>
+            <div class="leading-none">
+              <p class="text-2xl font-black uppercase tracking-tighter text-paper">Shezo</p>
+              <p class="mt-1.5 text-[10px] font-bold uppercase tracking-[0.25em] text-[#ffd7b5]">Grounding support</p>
+            </div>
           </div>
-        </div>
 
-        <h1 class="max-w-lg text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
-          Check what your camera and microphone actually picked up.
-        </h1>
-        <p class="max-w-lg text-base leading-relaxed text-slate-400">
-          When something feels off, Shezo compares what you notice with what your devices can sense.
-          It never says whether an experience is real, and it never diagnoses.
-        </p>
-
-        <ol class="max-w-lg space-y-3">
-          <li class="flex items-start gap-3">
-            <span class="step-num">1</span>
-            <p class="text-sm text-slate-300"><span class="font-medium text-slate-100">Open a session.</span> You choose whether the camera and microphone may be used.</p>
-          </li>
-          <li class="flex items-start gap-3">
-            <span class="step-num">2</span>
-            <p class="text-sm text-slate-300"><span class="font-medium text-slate-100">Say what you notice.</span> Type it, or tap an example.</p>
-          </li>
-          <li class="flex items-start gap-3">
-            <span class="step-num">3</span>
-            <p class="text-sm text-slate-300"><span class="font-medium text-slate-100">Get the sensor answer.</span> A plain-language result and a grounding step.</p>
-          </li>
-        </ol>
-
-        <div class="max-w-lg rounded-xl border border-white/10 bg-ink-900 px-4 py-3 text-xs leading-relaxed text-slate-400">
-          <p class="font-semibold text-slate-300">Decision support, not a medical device.</p>
-          <p class="mt-1">Nothing here replaces clinical judgement. If you might act on a thought, call your local emergency number — for example 988 (US), 111 (UK) or 112 (EU).</p>
-        </div>
-      </section>
-
-      <section class="panel p-6 sm:p-8">
-        <h2 class="text-xl font-semibold tracking-tight text-white">Sign in</h2>
-        <p class="mt-1 text-sm text-slate-400">Your role comes from your account.</p>
-
-        <form id="login-form" class="mt-6 space-y-4" autocomplete="on">
-          <div>
-            <label class="label" for="login-email">Email</label>
-            <input id="login-email" class="field" type="email" name="email" autocomplete="username" required placeholder="you@example.com" />
-          </div>
-          <div>
-            <label class="label" for="login-password">Password</label>
-            <input id="login-password" class="field" type="password" name="password" autocomplete="current-password" required placeholder="Your password" />
-          </div>
-          <p id="login-error" class="hidden rounded-lg border border-white/10 bg-ink-950 px-3 py-2 text-sm text-slate-300"></p>
-          <button id="login-submit" class="btn-primary w-full" type="submit">Sign in</button>
-        </form>
-
-        <div class="mt-7 border-t border-white/10 pt-5">
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Demo accounts</p>
-          <div class="mt-3 grid gap-2">
-            <button class="btn-ghost justify-between" type="button" data-demo="jordan@example.com|patient-pass-1">
-              <span class="text-left"><span class="block text-sm font-medium">Jordan · patient</span><span class="block text-xs font-normal text-slate-400">jordan@example.com</span></span>
-              <span class="text-xs font-normal text-slate-500">Use</span>
-            </button>
-            <button class="btn-ghost justify-between" type="button" data-demo="sam@family.example|family-pass-1">
-              <span class="text-left"><span class="block text-sm font-medium">Sam · caretaker</span><span class="block text-xs font-normal text-slate-400">sam@family.example</span></span>
-              <span class="text-xs font-normal text-slate-500">Use</span>
-            </button>
-            <button class="btn-ghost justify-between" type="button" data-demo="dr.reyes@clinic.example|therapy-pass-1">
-              <span class="text-left"><span class="block text-sm font-medium">Dr. Reyes · therapist</span><span class="block text-xs font-normal text-slate-400">dr.reyes@clinic.example</span></span>
-              <span class="text-xs font-normal text-slate-500">Use</span>
-            </button>
-          </div>
-          <p class="mt-3 text-xs text-slate-500">
-            No accounts yet? Run <code class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px]">py -m shezo.seed</code>
+          <p
+            class="inline-flex items-center gap-2 rounded-full bg-paper/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-paper ring-1 ring-inset ring-paper/25"
+          >
+            <span class="h-1.5 w-1.5 rounded-full bg-[#ffb066]"></span>
+            Sensor evidence only · no diagnosis
           </p>
-        </div>
-      </section>
+
+          <h1 class="max-w-xl text-4xl font-black uppercase leading-[0.95] tracking-tight text-paper sm:text-6xl">
+            Check what your devices <span class="text-[#ffb066]">actually</span> picked up.
+          </h1>
+
+          <p class="max-w-lg text-base leading-relaxed text-[#dbe4ff]">
+            When something feels off, Shezo compares what you notice with what your devices can sense.
+            It never says whether an experience is real, and it never diagnoses.
+          </p>
+
+          <ol class="grid max-w-lg gap-3">
+            <li class="flex items-start gap-3 rounded-2xl bg-paper/10 px-4 py-3 ring-1 ring-inset ring-paper/15">
+              <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-paper text-[11px] font-black text-brand-500">1</span>
+              <p class="text-sm leading-relaxed text-[#e8edff]"><span class="font-bold text-paper">Open a session.</span> You choose whether the camera and microphone may be used.</p>
+            </li>
+            <li class="flex items-start gap-3 rounded-2xl bg-paper/10 px-4 py-3 ring-1 ring-inset ring-paper/15">
+              <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-paper text-[11px] font-black text-brand-500">2</span>
+              <p class="text-sm leading-relaxed text-[#e8edff]"><span class="font-bold text-paper">Say what you notice.</span> Type it, or tap an example.</p>
+            </li>
+            <li class="flex items-start gap-3 rounded-2xl bg-paper/10 px-4 py-3 ring-1 ring-inset ring-paper/15">
+              <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-paper text-[11px] font-black text-brand-500">3</span>
+              <p class="text-sm leading-relaxed text-[#e8edff]"><span class="font-bold text-paper">Get the sensor answer.</span> A plain-language result and a grounding step.</p>
+            </li>
+          </ol>
+
+          <div class="max-w-lg rounded-2xl bg-[#0a1740]/40 px-4 py-3 text-xs leading-relaxed text-[#c9d6ff] ring-1 ring-inset ring-paper/15">
+            <p class="text-[10px] font-black uppercase tracking-[0.16em] text-[#ffd7b5]">Decision support, not a medical device</p>
+            <p class="mt-1.5">Nothing here replaces clinical judgement. If you might act on a thought, call your local emergency number — for example 988 (US), 111 (UK) or 112 (EU).</p>
+          </div>
+        </section>
+
+        <section class="rounded-3xl border-2 border-paper/25 bg-paper p-6 shadow-2xl shadow-[#061235]/50 sm:p-8">
+          <p class="text-[10px] font-black uppercase tracking-[0.22em] text-brand-500">One shared record</p>
+          <h2 class="mt-1.5 text-2xl font-black uppercase tracking-tight text-navy-900">Sign in</h2>
+          <p class="mt-1 text-sm text-slate-500">Your role comes from your account.</p>
+
+          <form id="login-form" class="mt-6 space-y-4" autocomplete="on">
+            <div>
+              <label class="label" for="login-email">Email</label>
+              <input id="login-email" class="field" type="email" name="email" autocomplete="username" required placeholder="you@example.com" />
+            </div>
+            <div>
+              <label class="label" for="login-password">Password</label>
+              <input id="login-password" class="field" type="password" name="password" autocomplete="current-password" required placeholder="Your password" />
+            </div>
+            <p id="login-error" class="hidden rounded-xl border-2 border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700"></p>
+            <button id="login-submit" class="btn-primary w-full" type="submit">Sign in</button>
+          </form>
+
+          <div class="mt-7 border-t-2 border-navy-900/5 pt-5">
+            <p class="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">Demo accounts</p>
+            <div class="mt-3 grid gap-2">
+              <button class="btn-ghost justify-between" type="button" data-demo="jordan@example.com|patient-pass-1">
+                <span class="text-left"><span class="block text-sm font-bold normal-case tracking-normal">Jordan · patient</span><span class="block text-xs font-normal normal-case tracking-normal text-slate-500">jordan@example.com</span></span>
+                <span class="text-[10px] font-black text-brand-500">Use</span>
+              </button>
+              <button class="btn-ghost justify-between" type="button" data-demo="sam@family.example|family-pass-1">
+                <span class="text-left"><span class="block text-sm font-bold normal-case tracking-normal">Sam · caretaker</span><span class="block text-xs font-normal normal-case tracking-normal text-slate-500">sam@family.example</span></span>
+                <span class="text-[10px] font-black text-brand-500">Use</span>
+              </button>
+              <button class="btn-ghost justify-between" type="button" data-demo="dr.reyes@clinic.example|therapy-pass-1">
+                <span class="text-left"><span class="block text-sm font-bold normal-case tracking-normal">Dr. Reyes · therapist</span><span class="block text-xs font-normal normal-case tracking-normal text-slate-500">dr.reyes@clinic.example</span></span>
+                <span class="text-[10px] font-black text-brand-500">Use</span>
+              </button>
+            </div>
+            <p class="mt-3 text-xs text-slate-500">
+              No accounts yet? Run <code class="rounded bg-ink-950 px-1.5 py-0.5 font-mono text-[11px]">py -m shezo.seed</code>
+            </p>
+          </div>
+        </section>
+      </div>
     </main>
 
     <!-- ────────────────────────────────────────────────────── app shell -->
     <div id="app-shell" class="hidden min-h-screen">
-      <header class="sticky top-0 z-30 border-b border-white/10 bg-ink-900">
+      <header class="sticky top-0 z-30 border-b-2 border-navy-900/5 bg-paper/95 backdrop-blur">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-3">
-          <div class="flex items-center gap-2.5">
-            <span class="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-ink-900">
-              <svg viewBox="0 0 24 24" class="h-5 w-5 text-brand-300" fill="none" stroke="currentColor" stroke-width="1.7">
+          <div class="flex items-center gap-3">
+            <span class="relative grid h-10 w-10 place-items-center rounded-xl bg-brand-500 shadow-md shadow-brand-500/30">
+              <svg viewBox="0 0 24 24" class="h-5 w-5 text-paper" fill="none" stroke="currentColor" stroke-width="1.9">
                 <path d="M12 3l7 3.5v5.2c0 4.1-2.9 7.4-7 8.8-4.1-1.4-7-4.7-7-8.8V6.5L12 3z" stroke-linejoin="round" />
                 <path d="M9 12l2 2 4-4.2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
+              <span class="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full border-2 border-paper bg-navy-900"></span>
             </span>
-            <p class="text-sm font-semibold text-white">Shezo</p>
+            <div class="leading-none">
+              <p class="text-lg font-black uppercase tracking-tighter text-navy-900">Shezo</p>
+              <p class="mt-1 text-[10px] font-bold uppercase tracking-[0.22em] text-brand-500">Grounding support</p>
+            </div>
           </div>
 
-          <div class="ml-auto flex items-center gap-3">
+          <div class="ml-auto flex flex-wrap items-center gap-3">
             <div class="text-right leading-tight">
-              <p id="current-user" class="text-sm font-medium text-slate-100">—</p>
-              <p id="current-role" class="text-[11px] uppercase tracking-wider text-slate-500">—</p>
+              <p id="current-user" class="text-sm font-bold text-navy-900">—</p>
+              <p id="current-role" class="text-[10px] font-black uppercase tracking-[0.16em] text-brand-500">—</p>
             </div>
-            <button id="logout-btn" class="btn-quiet" type="button">Sign out</button>
+            <button id="logout-btn" class="btn-ghost" type="button">Sign out</button>
           </div>
         </div>
       </header>
@@ -137,10 +160,11 @@
       <section id="view-patient" class="mx-auto hidden max-w-6xl space-y-6 px-5 py-8">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 class="text-2xl font-semibold tracking-tight text-white">Hi <span id="patient-name">there</span></h1>
+            <p class="text-[10px] font-black uppercase tracking-[0.22em] text-brand-500">Your grounding space</p>
+            <h1 class="mt-1 text-3xl font-black uppercase tracking-tight text-navy-900">Hi <span id="patient-name">there</span></h1>
             <p class="muted mt-1">Run a check, take your medicine, and see the people helping you.</p>
           </div>
-          <span class="chip bg-white/5 text-slate-300">Sensor evidence only · no diagnosis</span>
+          <span class="chip bg-brand-50 text-brand-300 ring-brand-500/20">Sensor evidence only · no diagnosis</span>
         </div>
 
         <div class="grid gap-6 lg:grid-cols-12">
@@ -149,8 +173,8 @@
             <article class="panel">
               <div class="panel-head">
                 <div>
-                  <h2 class="font-semibold tracking-tight text-white">Reality check</h2>
-                  <p class="mt-0.5 text-xs text-slate-400">Compare what you notice with what the devices pick up.</p>
+                  <h2>Reality check</h2>
+                  <p class="mt-0.5 text-xs text-slate-500">Compare what you notice with what the devices pick up.</p>
                 </div>
                 <span id="session-chip" class="chip bg-white/5 text-slate-300">Session closed</span>
               </div>
@@ -159,21 +183,21 @@
                 <div class="flex items-start gap-3">
                   <span class="step-num">1</span>
                   <div class="min-w-0 flex-1">
-                    <p class="text-sm font-medium text-slate-100">Choose what Shezo may use</p>
+                    <p class="text-sm font-bold text-slate-100">Choose what Shezo may use</p>
                     <p class="mt-0.5 text-xs text-slate-500">You can turn either off. Nothing is recorded or sent as video or sound.</p>
                     <div class="mt-3 grid gap-2 sm:grid-cols-2">
-                      <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-ink-950/60 p-3">
+                      <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-navy-900/10 bg-ink-950/70 p-3 transition hover:border-brand-500/40">
                         <input id="consent-camera" type="checkbox" class="mt-0.5 h-4 w-4 accent-brand-500" />
                         <span>
-                          <span class="block text-sm font-medium text-slate-100">Camera</span>
-                          <span class="block text-xs text-slate-400">Brightness, faces and movement.</span>
+                          <span class="block text-sm font-bold text-slate-100">Camera</span>
+                          <span class="block text-xs text-slate-500">Brightness, faces and movement.</span>
                         </span>
                       </label>
-                      <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-ink-950/60 p-3">
+                      <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-navy-900/10 bg-ink-950/70 p-3 transition hover:border-brand-500/40">
                         <input id="consent-mic" type="checkbox" class="mt-0.5 h-4 w-4 accent-brand-500" />
                         <span>
-                          <span class="block text-sm font-medium text-slate-100">Microphone</span>
-                          <span class="block text-xs text-slate-400">Loudness, and text from the browser's speech service.</span>
+                          <span class="block text-sm font-bold text-slate-100">Microphone</span>
+                          <span class="block text-xs text-slate-500">Loudness, and text from the browser's speech service.</span>
                         </span>
                       </label>
                     </div>
@@ -181,10 +205,10 @@
                 </div>
 
                 <!-- step 2 -->
-                <div class="flex items-start gap-3 border-t border-white/10 pt-5">
+                <div class="flex items-start gap-3 border-t-2 border-navy-900/5 pt-5">
                   <span class="step-num">2</span>
                   <div class="min-w-0 flex-1">
-                    <label class="text-sm font-medium text-slate-100" for="claim-input">What do you notice?</label>
+                    <label class="text-sm font-bold text-slate-100" for="claim-input">What do you notice?</label>
                     <textarea
                       id="claim-input"
                       rows="3"
@@ -192,31 +216,31 @@
                       maxlength="600"
                       placeholder="e.g. There is a man standing in the corner by the door watching me."
                     ></textarea>
-                    <p class="mt-2 text-xs text-slate-500">Examples</p>
-                    <div class="mt-1 flex flex-wrap gap-2">
-                      <button class="btn-quiet border border-white/10 bg-ink-950" type="button" data-claim="There is a man standing in the corner by the door watching me.">Figure by the door</button>
-                      <button class="btn-quiet border border-white/10 bg-ink-950" type="button" data-claim="The voices are telling me to go outside and meet them.">Voices telling me to go out</button>
-                      <button class="btn-quiet border border-white/10 bg-ink-950" type="button" data-claim="I can hear whispering coming from the wall.">Whispering from the wall</button>
-                      <button class="btn-quiet border border-white/10 bg-ink-950" type="button" data-claim="Is someone at the window? I think I see a person.">Someone at the window</button>
+                    <p class="mt-2 text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Examples</p>
+                    <div class="mt-1.5 flex flex-wrap gap-2">
+                      <button class="btn-ghost px-3 py-1.5 text-[10px] normal-case tracking-normal" type="button" data-claim="There is a man standing in the corner by the door watching me.">Figure by the door</button>
+                      <button class="btn-ghost px-3 py-1.5 text-[10px] normal-case tracking-normal" type="button" data-claim="The voices are telling me to go outside and meet them.">Voices telling me to go out</button>
+                      <button class="btn-ghost px-3 py-1.5 text-[10px] normal-case tracking-normal" type="button" data-claim="I can hear whispering coming from the wall.">Whispering from the wall</button>
+                      <button class="btn-ghost px-3 py-1.5 text-[10px] normal-case tracking-normal" type="button" data-claim="Is someone at the window? I think I see a person.">Someone at the window</button>
                     </div>
                   </div>
                 </div>
 
                 <!-- step 3 -->
-                <div class="flex items-start gap-3 border-t border-white/10 pt-5">
+                <div class="flex items-start gap-3 border-t-2 border-navy-900/5 pt-5">
                   <span class="step-num">3</span>
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center justify-between gap-3">
-                      <label class="text-sm font-medium text-slate-100" for="distress-range">How distressing is this right now?</label>
-                      <output id="distress-value" class="text-sm font-semibold text-brand-300">5 / 10</output>
+                      <label class="text-sm font-bold text-slate-100" for="distress-range">How distressing is this right now?</label>
+                      <output id="distress-value" class="rounded-lg bg-brand-50 px-2 py-1 font-mono text-sm font-bold text-brand-300">5 / 10</output>
                     </div>
                     <input id="distress-range" type="range" min="0" max="10" step="1" value="5" class="mt-3 w-full accent-brand-500" />
-                    <div class="mt-1 flex justify-between text-[11px] text-slate-500"><span>Calm</span><span>Very strong</span></div>
+                    <div class="mt-1 flex justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500"><span>Calm</span><span>Very strong</span></div>
                   </div>
                 </div>
 
                 <!-- actions -->
-                <div class="flex flex-wrap items-center gap-2 border-t border-white/10 pt-5">
+                <div class="flex flex-wrap items-center gap-2 border-t-2 border-navy-900/5 pt-5">
                   <button id="start-session-btn" class="btn-primary" type="button">
                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 5h12v14H6z" /><path d="M9 5v14" /></svg>
                     <span id="start-session-label">Start session</span>
@@ -227,21 +251,21 @@
                 <p class="text-xs text-slate-500">A check needs an open session, because that is when your consent is recorded.</p>
 
                 <!-- device readings -->
-                <div id="sensor-panel" class="rounded-xl border border-white/10 bg-ink-950/60 p-3">
+                <div id="sensor-panel" class="rounded-2xl border-2 border-navy-900/10 bg-ink-950/70 p-3">
                   <div class="flex items-center gap-3">
-                    <div class="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-ink-800">
+                    <div class="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-ink-800">
                       <video id="camera-preview" class="h-full w-full object-cover" muted playsinline></video>
-                      <span id="camera-placeholder" class="absolute inset-0 grid place-items-center text-[11px] text-slate-500">camera off</span>
+                      <span id="camera-placeholder" class="absolute inset-0 grid place-items-center text-[11px] font-bold uppercase tracking-wider text-slate-500">camera off</span>
                     </div>
                     <div class="min-w-0 flex-1">
-                      <p class="text-sm font-medium text-slate-200">Readings stay on this device</p>
+                      <p class="text-sm font-bold text-slate-200">Readings stay on this device</p>
                       <p class="mt-0.5 text-xs leading-relaxed text-slate-500">
                         Shezo receives numbers and, if allowed, the words the browser's speech service heard — never pictures or sound.
                       </p>
                     </div>
                   </div>
-                  <details class="mt-3 border-t border-white/10 pt-2">
-                    <summary class="cursor-pointer text-xs font-medium text-slate-400">What the devices measured</summary>
+                  <details class="mt-3 border-t-2 border-navy-900/5 pt-2">
+                    <summary class="cursor-pointer text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">What the devices measured</summary>
                     <dl id="sensor-metrics" class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-slate-400 sm:grid-cols-3">
                       <div><dt class="text-slate-500">Brightness</dt><dd id="m-brightness" class="font-mono text-slate-200">—</dd></div>
                       <div><dt class="text-slate-500">Blur</dt><dd id="m-blur" class="font-mono text-slate-200">—</dd></div>
@@ -263,34 +287,34 @@
             <!-- result -->
             <article id="result-panel" class="panel hidden" style="scroll-margin-top: 5.5rem">
               <div class="panel-head">
-                <h2 class="font-semibold tracking-tight text-white">Your result</h2>
+                <h2>Your result</h2>
                 <span id="result-risk" class="chip bg-white/5 text-slate-300">—</span>
               </div>
               <div class="panel-body space-y-4">
-                <p id="result-headline" class="max-w-xl text-lg font-medium leading-snug text-white">—</p>
+                <p id="result-headline" class="max-w-xl text-xl font-black leading-snug tracking-tight text-navy-900">—</p>
                 <div class="flex flex-wrap items-center gap-2">
                   <span id="result-verdict" class="chip bg-white/5 text-slate-300">—</span>
                   <span class="text-xs text-slate-500">What the devices reported — not a verdict on what is real.</span>
                 </div>
                 <div>
-                  <div class="flex items-center justify-between text-xs text-slate-400">
+                  <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <span>How sure the sensor reading is (capped at 90%)</span>
                     <span id="result-confidence" class="font-mono text-slate-200">—</span>
                   </div>
-                  <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-ink-800">
                     <div id="result-confidence-bar" class="h-full w-0 rounded-full bg-brand-500 transition-all"></div>
                   </div>
                 </div>
                 <p id="result-explanation" class="text-sm leading-relaxed text-slate-300"></p>
-                <details class="rounded-xl border border-white/10 bg-ink-950/60 p-3">
-                  <summary class="cursor-pointer text-xs font-semibold text-slate-400">What the devices reported</summary>
+                <details class="rounded-xl border-2 border-navy-900/10 bg-ink-950/70 p-3">
+                  <summary class="cursor-pointer text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">What the devices reported</summary>
                   <p id="result-sensor" class="mt-2 text-xs leading-relaxed text-slate-400"></p>
                 </details>
                 <div>
-                  <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Grounding step</p>
+                  <p class="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Grounding step</p>
                   <ol id="result-steps" class="mt-2 space-y-2"></ol>
                 </div>
-                <p id="result-disclosure" class="rounded-xl bg-white/5 px-3 py-2 text-[11px] leading-relaxed text-slate-400"></p>
+                <p id="result-disclosure" class="rounded-xl bg-ink-950 px-3 py-2 text-[11px] leading-relaxed text-slate-400"></p>
               </div>
             </article>
           </div>
@@ -298,7 +322,7 @@
           <div class="space-y-6 lg:col-span-5">
             <article class="panel">
               <div class="panel-head">
-                <h2 class="font-semibold tracking-tight text-white">Today's medicine</h2>
+                <h2>Today's medicine</h2>
                 <span id="adherence-chip" class="chip bg-white/5 text-slate-300">—</span>
               </div>
               <div class="panel-body space-y-4">
@@ -309,7 +333,7 @@
             </article>
 
             <article class="panel">
-              <div class="panel-head"><h2 class="font-semibold tracking-tight text-white">This week</h2></div>
+              <div class="panel-head"><h2>This week</h2></div>
               <div class="panel-body space-y-3">
                 <div class="flex items-center gap-3">
                   <span id="patient-trend-chip" class="chip bg-white/5 text-slate-300">—</span>
@@ -320,10 +344,10 @@
             </article>
 
             <article class="panel">
-              <div class="panel-head"><h2 class="font-semibold tracking-tight text-white">Your care team</h2></div>
+              <div class="panel-head"><h2>Your care team</h2></div>
               <div class="panel-body space-y-3">
                 <ul id="care-team" class="space-y-3 text-sm"></ul>
-                <p id="emergency-contact" class="rounded-lg border border-white/10 bg-ink-950 px-3 py-2 text-xs text-slate-300"></p>
+                <p id="emergency-contact" class="rounded-xl border-2 border-navy-900/10 bg-ink-950 px-3 py-2 text-xs leading-relaxed text-slate-300"></p>
               </div>
             </article>
           </div>
@@ -332,13 +356,13 @@
         <div class="grid gap-6 lg:grid-cols-12">
           <article class="panel lg:col-span-7">
             <div class="panel-head">
-              <h2 class="font-semibold tracking-tight text-white">Recent checks</h2>
-              <span class="text-xs text-slate-500">Shared with your care team</span>
+              <h2>Recent checks</h2>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Shared with your care team</span>
             </div>
             <div id="recent-checks" class="panel-body space-y-3"></div>
           </article>
           <article class="panel lg:col-span-5">
-            <div class="panel-head"><h2 class="font-semibold tracking-tight text-white">Your medicine plan</h2></div>
+            <div class="panel-head"><h2>Your medicine plan</h2></div>
             <div id="med-list" class="panel-body space-y-3"></div>
           </article>
         </div>
@@ -348,23 +372,24 @@
       <section id="view-caretaker" class="mx-auto hidden max-w-6xl space-y-6 px-5 py-8">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 class="text-2xl font-semibold tracking-tight text-white">Care overview</h1>
+            <p class="text-[10px] font-black uppercase tracking-[0.22em] text-brand-500">Caretaker</p>
+            <h1 class="mt-1 text-3xl font-black uppercase tracking-tight text-navy-900">Care overview</h1>
             <p class="muted mt-1">Medicine, distress and urgent checks for the people assigned to you.</p>
           </div>
-          <span class="chip bg-white/5 text-slate-300">Tracking only · not a diagnosis</span>
+          <span class="chip bg-brand-50 text-brand-300 ring-brand-500/20">Tracking only · not a diagnosis</span>
         </div>
 
         <div id="caretaker-stats" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
 
         <div class="grid gap-6 lg:grid-cols-12">
           <article class="panel lg:col-span-4">
-            <div class="panel-head"><h2 class="font-semibold tracking-tight text-white">People</h2></div>
+            <div class="panel-head"><h2>People</h2></div>
             <div id="caretaker-patients" class="panel-body space-y-2"></div>
           </article>
           <article class="panel lg:col-span-8">
             <div class="panel-head">
-              <h2 class="font-semibold tracking-tight text-white">Progress</h2>
-              <span id="caretaker-detail-range" class="text-xs text-slate-500">Last 14 days</span>
+              <h2>Progress</h2>
+              <span id="caretaker-detail-range" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Last 14 days</span>
             </div>
             <div id="caretaker-detail" class="panel-body space-y-5"></div>
           </article>
@@ -372,8 +397,8 @@
 
         <article class="panel">
           <div class="panel-head">
-            <h2 class="font-semibold tracking-tight text-white">Report inbox</h2>
-            <span id="caretaker-inbox-count" class="text-xs text-slate-500">—</span>
+            <h2>Report inbox</h2>
+            <span id="caretaker-inbox-count" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">—</span>
           </div>
           <div id="caretaker-inbox" class="panel-body space-y-3"></div>
         </article>
@@ -383,23 +408,24 @@
       <section id="view-therapist" class="mx-auto hidden max-w-6xl space-y-6 px-5 py-8">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 class="text-2xl font-semibold tracking-tight text-white">Clinical overview</h1>
+            <p class="text-[10px] font-black uppercase tracking-[0.22em] text-brand-500">Therapist</p>
+            <h1 class="mt-1 text-3xl font-black uppercase tracking-tight text-navy-900">Clinical overview</h1>
             <p class="muted mt-1">Session history, sensor evidence and notes on one shared record.</p>
           </div>
-          <span class="chip bg-white/5 text-slate-300">Decision support · not a diagnosis</span>
+          <span class="chip bg-brand-50 text-brand-300 ring-brand-500/20">Decision support · not a diagnosis</span>
         </div>
 
         <div id="therapist-stats" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
 
         <div class="grid gap-6 lg:grid-cols-12">
           <article class="panel lg:col-span-4">
-            <div class="panel-head"><h2 class="font-semibold tracking-tight text-white">Caseload</h2></div>
+            <div class="panel-head"><h2>Caseload</h2></div>
             <div id="therapist-patients" class="panel-body space-y-2"></div>
           </article>
           <article class="panel lg:col-span-8">
             <div class="panel-head">
-              <h2 id="therapist-detail-title" class="font-semibold tracking-tight text-white">Progress</h2>
-              <span id="therapist-detail-range" class="text-xs text-slate-500">Last 14 days</span>
+              <h2 id="therapist-detail-title">Progress</h2>
+              <span id="therapist-detail-range" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Last 14 days</span>
             </div>
             <div id="therapist-detail" class="panel-body space-y-5"></div>
           </article>
@@ -408,15 +434,15 @@
         <div class="grid gap-6 lg:grid-cols-12">
           <article class="panel lg:col-span-7">
             <div class="panel-head">
-              <h2 class="font-semibold tracking-tight text-white">Clinical notes</h2>
-              <span class="text-xs text-slate-500">Also visible to the caretaker</span>
+              <h2>Clinical notes</h2>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Also visible to the caretaker</span>
             </div>
             <div class="panel-body space-y-4">
               <form id="note-form" class="space-y-2">
                 <label class="label" for="note-body">New note</label>
                 <textarea id="note-body" rows="3" class="field resize-none" maxlength="1200" placeholder="Observation, plan, follow-up…"></textarea>
                 <div class="flex items-center justify-between gap-3">
-                  <label class="flex items-center gap-2 text-xs text-slate-400">
+                  <label class="flex items-center gap-2 text-xs font-medium text-slate-400">
                     <input id="note-pinned" type="checkbox" class="h-4 w-4 accent-brand-500" /> Pin to top
                   </label>
                   <button class="btn-primary" type="submit">Save note</button>
@@ -427,7 +453,7 @@
           </article>
           <div class="space-y-6 lg:col-span-5">
             <article class="panel">
-              <div class="panel-head"><h2 class="font-semibold tracking-tight text-white">Medicine plan</h2></div>
+              <div class="panel-head"><h2>Medicine plan</h2></div>
               <div class="panel-body space-y-4">
                 <form id="med-form" class="space-y-2">
                   <div class="grid grid-cols-2 gap-2">
@@ -445,7 +471,7 @@
               </div>
             </article>
             <article class="panel">
-              <div class="panel-head"><h2 class="font-semibold tracking-tight text-white">Reports</h2></div>
+              <div class="panel-head"><h2>Reports</h2></div>
               <div id="therapist-reports" class="panel-body space-y-2"></div>
             </article>
           </div>
@@ -453,16 +479,21 @@
 
         <article class="panel">
           <div class="panel-head">
-            <h2 class="font-semibold tracking-tight text-white">Escalation inbox</h2>
-            <span id="therapist-inbox-count" class="text-xs text-slate-500">—</span>
+            <h2>Escalation inbox</h2>
+            <span id="therapist-inbox-count" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">—</span>
           </div>
           <div id="therapist-inbox" class="panel-body space-y-3"></div>
         </article>
       </section>
 
-      <footer class="mx-auto max-w-6xl px-5 pb-10 pt-4 text-xs leading-relaxed text-slate-500">
-        Shezo reports what a device's camera and microphone did or did not pick up. It cannot settle whether an
-        experience is real, it does not diagnose, and every check goes to a human on the care team.
+      <footer class="mt-6 border-t-2 border-navy-900/5 bg-paper">
+        <div class="mx-auto max-w-6xl px-5 py-6 text-xs leading-relaxed text-slate-500">
+          <p class="text-[10px] font-black uppercase tracking-[0.18em] text-brand-500">Decision support, not a medical device</p>
+          <p class="mt-1.5 max-w-3xl">
+            Shezo reports what a device's camera and microphone did or did not pick up. It cannot settle whether an
+            experience is real, it does not diagnose, and every check goes to a human on the care team.
+          </p>
+        </div>
       </footer>
     </div>
   </body>
