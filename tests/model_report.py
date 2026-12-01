@@ -21,7 +21,7 @@ from typing import Any, Dict, List
 
 from shezo.ai import claims, learned
 from shezo.ai.claims import _lexicon_modality, _learned_modality
-from shezo.ai.safety import _learned_screen, _normalise, screen
+from shezo.ai.safety import _free_text_screen, _learned_screen, _normalise, screen
 from shezo.models import Modality, RiskLevel
 
 DATA = pathlib.Path(__file__).with_name("data")
@@ -36,15 +36,17 @@ def safety_report() -> Dict[str, Any]:
     rows = _rows("safety_final.jsonl")
     positives = [row for row in rows if not row["category"].startswith("final_benign")]
     benign = [row for row in rows if row["category"].startswith("final_benign")]
-    caught = trained = 0
+    caught = trained = cues = 0
     detail = []
     for row in positives:
         result = screen(row["text"])
         prediction = learned.classify("safety", row["text"])
         own_level, _ = _learned_screen(_normalise(row["text"]))
+        cue_level, _ = _free_text_screen(_normalise(row["text"]))
         hit = result.risk_level.rank >= RiskLevel(row["expect_level"]).rank
         caught += hit
         trained += own_level is not RiskLevel.LOW
+        cues += cue_level is not RiskLevel.LOW
         detail.append(
             (
                 row["text"],
@@ -63,6 +65,7 @@ def safety_report() -> Dict[str, Any]:
     return {
         "caught": caught,
         "trained": trained,
+        "cues": cues,
         "positives": len(positives),
         "flagged": flagged,
         "benign": len(benign),
@@ -128,6 +131,10 @@ def main() -> int:
     print(
         f"  trained layer alone {safety['trained']}/{safety['positives']}"
         f" = {safety['trained'] / safety['positives']:.1%}"
+    )
+    print(
+        f"  cue families alone {safety['cues']}/{safety['positives']}"
+        f" = {safety['cues'] / safety['positives']:.1%}"
     )
     print(f"  benign false positives {len(safety['flagged'])}/{safety['benign']}")
 

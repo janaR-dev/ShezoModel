@@ -19,7 +19,7 @@ returned — never video, frames or raw audio.
 | Camera/mic reality check ("is this real?") | `shezo/ai/engine.py` |
 | Claim parsing (what was reported, visual/auditory, command?) | `shezo/ai/claims.py` (trained model + entity lexicon) |
 | Sensor-evidence verdict + confidence | `shezo/ai/scoring.py` |
-| Safety screening: phrase floor + trained risk classifier | `shezo/ai/safety.py` |
+| Safety screening: phrase floor + cue families + trained risk classifier | `shezo/ai/safety.py` |
 | Trained text models (modality, command, risk category, denial) | `shezo/ai/learned.py`, `shezo/ai/models/` |
 | Narration, optional LLM, offline fallback | `shezo/ai/llm.py` |
 | Grounding exercises (5-4-3-2-1, breathing, contact a human) | `shezo/ai/grounding.py` |
@@ -41,16 +41,21 @@ cannot do the most harmful thing a "reality checker" could do:
 2. **It never diagnoses.** No output contains "you are hallucinating/delusional".
    The optional LLM cannot set the verdict, confidence or risk; it only writes
    prose, and its output is rejected if it contains a definitive claim.
-3. **The safety floor runs first and can only be raised.** `ai/safety.py` has two
+3. **The safety floor runs first and can only be raised.** `ai/safety.py` has three
    raise-only layers, in English and Arabic: a curated phrase list for self-harm,
    harm to others, command hallucinations, severe disorganisation and stopping
    medication (a denied phrase is still reported, one level lower, so the care
-   team hears the denial without the crisis script), and a trained classifier for
-   free text the phrase list does not contain - euphemisms, plans, farewells and
-   Arabic phrasing - plus a trained head that decides whether a statement of
-   self-harm or harm is denied. The classifier only speaks above its confidence
-   threshold, and a denial is only believed when the sentence actually contains a
-   negator, so a guess cannot move a stated plan from CRITICAL to HIGH. Later
+   team hears the denial without the crisis script); deterministic cue families
+   for hopelessness, farewell, plan, means and isolation, which raise only when
+   cues co-occur so one common word ("rope", "tomorrow") cannot escalate; and a
+   trained classifier for free text the phrase list does not contain -
+   euphemisms, plans, farewells and Arabic phrasing - plus a trained head that
+   decides whether a statement of self-harm or harm is denied. The classifier only
+   speaks above its confidence threshold, and a denial is only believed when the
+   sentence actually contains a negator, so a guess cannot move a stated plan from
+   CRITICAL to HIGH. The cue families were dropped when the trained layer landed
+   and restored after the blind set showed the classifier alone catching half of
+   the newly worded risk: it complements them, it does not replace them. Later
    stages may *raise* risk, never lower it. `tests/data/safety_cases.jsonl` is the
    labelled benchmark whose recall the suite reports;
    `tests/data/safety_holdout.jsonl` measures the trained layer on phrasing written
@@ -119,9 +124,18 @@ training and scored once, with no corpus edits afterwards:
 | --- | --- |
 | Safety, full screen (18 positives) | 9/18 = 50.0% |
 | Safety, trained layer alone | 10/18 = 55.6% |
+| Safety, cue families alone | 0/18 = 0.0% |
 | Benign false positives (10 benign) | 2/10 |
 | Claim modality, shipped (24 sentences) | 18/24 = 75.0% |
 | Claim command (24 sentences) | 22/24 = 91.7% |
+
+The cue families catch none of the blind positives on their own: they need two
+families to co-occur and every blind case is a single sentence, so a lone
+isolation cue ("nobody would miss me") stays under their threshold. That is why
+they are the deterministic floor beside the classifier rather than the measured
+coverage - the full screen is still 9/18, and both benign false positives come
+from the trained layer ("arguing last night" read as disorganisation, the Arabic
+sentence about medication read as stopped), not from them.
 
 For the modality row: the shipped pipeline is 18/24 (75.0%), the deterministic
 cues alone 16/24 (66.7%), and a lexicon-first hybrid 17/24 - the hybrid gave back
@@ -129,9 +143,10 @@ the model's gains on sentences like "I saw the wardrobe door open and heard a
 whisper" while inheriting the cues' own errors ("hands" reads visual, "noise"
 reads auditory). `py -m tests.model_report` prints all three side by side.
 
-`py -m tests.model_report` prints the blind set case by case. The gap is the
-finding: these models recognise the phrasing families they were trained on and
-not much else. The blind file stays frozen - a later model is measured against a
+`py -m tests.model_report` prints the blind set case by case, with the full
+screen, the cue families and the trained layer scored side by side. The gap is
+the finding: these models recognise the phrasing families they were trained on
+and not much else. The blind file stays frozen - a later model is measured against a
 new `*_final` file, never by editing this one.
 
 To add capability, edit `shezo/ai/corpus.py` (phrase pools and free sentences) and
