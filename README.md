@@ -17,9 +17,10 @@ returned — never video, frames or raw audio.
 | Capability | Where |
 | --- | --- |
 | Camera/mic reality check ("is this real?") | `shezo/ai/engine.py` |
-| Claim parsing (what was reported, visual/auditory, command?) | `shezo/ai/claims.py` |
+| Claim parsing (what was reported, visual/auditory, command?) | `shezo/ai/claims.py` (trained model + entity lexicon) |
 | Sensor-evidence verdict + confidence | `shezo/ai/scoring.py` |
-| Deterministic crisis screening (cannot be overridden) | `shezo/ai/safety.py` |
+| Safety screening: phrase floor + trained risk classifier | `shezo/ai/safety.py` |
+| Trained text models (modality, command, risk category, denial) | `shezo/ai/learned.py`, `shezo/ai/models/` |
 | Narration, optional LLM, offline fallback | `shezo/ai/llm.py` |
 | Grounding exercises (5-4-3-2-1, breathing, contact a human) | `shezo/ai/grounding.py` |
 | Shared patient record + audit trail | `shezo/storage.py` |
@@ -40,14 +41,20 @@ cannot do the most harmful thing a "reality checker" could do:
 2. **It never diagnoses.** No output contains "you are hallucinating/delusional".
    The optional LLM cannot set the verdict, confidence or risk; it only writes
    prose, and its output is rejected if it contains a definitive claim.
-3. **The safety floor is deterministic and runs first.** `ai/safety.py` has two
+3. **The safety floor runs first and can only be raised.** `ai/safety.py` has two
    raise-only layers, in English and Arabic: a curated phrase list for self-harm,
    harm to others, command hallucinations, severe disorganisation and stopping
    medication (a denied phrase is still reported, one level lower, so the care
-   team hears the denial without the crisis script), and a graded free-text layer
-   for co-occurring hopelessness, farewell, plan, means and isolation cues. Later
+   team hears the denial without the crisis script), and a trained classifier for
+   free text the phrase list does not contain - euphemisms, plans, farewells and
+   Arabic phrasing - plus a trained head that decides whether a statement of
+   self-harm or harm is denied. The classifier only speaks above its confidence
+   threshold, and a denial is only believed when the sentence actually contains a
+   negator, so a guess cannot move a stated plan from CRITICAL to HIGH. Later
    stages may *raise* risk, never lower it. `tests/data/safety_cases.jsonl` is the
-   labelled set whose recall the test suite reports.
+   labelled benchmark whose recall the suite reports;
+   `tests/data/safety_holdout.jsonl` measures the trained layer on phrasing written
+   after the training corpus.
 4. **Command hallucinations always escalate.** Any "the voices tell me to…"
    automatically produces a HIGH-risk, urgent report to the care team, plus the
    "do not act for 10 minutes" and "contact a human" steps.
@@ -58,6 +65,68 @@ cannot do the most harmful thing a "reality checker" could do:
    session recorded consent for that device. No raw frames or audio are stored —
    only device-extracted labels and levels, plus the text the browser's own
    speech service returned for the consented window.
+
+## Trained text models
+
+Three classification tasks are learned rather than written by hand:
+
+| Task | Answers | Used by |
+| --- | --- | --- |
+| `claim_modality` | visual / auditory / mixed / other | `parse_claim` chooses the sensor path |
+| `claim_command` | is this a command hallucination? | engine escalation, report routing |
+| `safety` | self-harm / harm to others / command / disorganisation / medication / benign | the safety floor's second layer |
+| `safety_denied` | stated or denied? | keeps a denial at HIGH instead of CRITICAL |
+
+Each model is a multinomial logistic regression over word unigrams, adjacent-word
+bigrams and character 4/5-grams, so it generalises to inflections and Arabic
+spelling variants the training text never used verbatim. Training and inference
+are pure Python - the project still installs nothing - and the weights ship as
+JSON in `shezo/ai/models/`.
+
+```bash
+py -m shezo.ai.train            # refit from shezo/ai/corpus.py, write the weights
+py -m shezo.ai.train --check    # print metrics, leave the artifacts alone
+py -m tests.test_learned        # held-out metrics for the trained layers
+```
+
+The trainer prints out-of-fold accuracy per class. On the current corpus
+(823 safety documents, 612 claim documents):
+
+| Task | Cross-validated accuracy |
+| --- | --- |
+| `claim_modality` | 95.1% |
+| `claim_command` | 97.2% |
+| `safety` | 87.8% |
+| `safety_denied` | 86.4% |
+
+Cross-validation is optimistic, because the corpus is generated from phrase
+families. Two tiers of evaluation exist, and they disagree enough to report
+separately.
+
+**Development sets** (`safety_cases.jsonl`, `safety_holdout.jsonl`,
+`claim_cases.jsonl`) steered corpus edits, so they flatter the models: safety 100%
+recall with no benign false positives, claim modality 96.2%, command 100%.
+
+**Blind set** (`safety_final.jsonl`, `claim_final.jsonl`) was written after
+training and scored once, with no corpus edits afterwards:
+
+| Measure | Blind result |
+| --- | --- |
+| Safety, full screen (18 positives) | 9/18 = 50.0% |
+| Safety, trained layer alone | 10/18 = 55.6% |
+| Benign false positives (10 benign) | 2/10 |
+| Claim modality (24 sentences) | 17/24 = 70.8% |
+| Claim command (24 sentences) | 22/24 = 91.7% |
+
+`py -m tests.model_report` prints the blind set case by case. The gap is the
+finding: these models recognise the phrasing families they were trained on and
+not much else. The blind file stays frozen - a later model is measured against a
+new `*_final` file, never by editing this one.
+
+To add capability, edit `shezo/ai/corpus.py` (phrase pools and free sentences) and
+retrain; the diff is the weights. `tests/data/claim_cases.jsonl` and
+`tests/data/safety_holdout.jsonl` are the independent checks - add rows there when
+you find a phrasing the models miss.
 
 ## Quickstart
 
@@ -70,6 +139,7 @@ py -m shezo.seed                 # demo accounts + two weeks of history
 py -m shezo.api                  # web app + API on http://127.0.0.1:8080
 
 py -m shezo.demo                 # model pipeline only, in-memory, prints JSON
+py -m shezo.ai.train             # refit the trained text models (optional)
 py -m unittest discover -s tests -t .   # test suite
 ```
 
@@ -279,6 +349,13 @@ the seed) before sharing, and keep real patient data out of it.
 
 - **Not clinically validated.** No accuracy claim is made or implied; the verdict
   is sensor coverage, not truth. Do not let this replace clinical judgement.
+- **The trained text models are small.** They learn from a hand-written corpus of
+  under a thousand documents, mostly English for claims and English/Arabic for
+  safety. They generalise to rephrasings of what they were taught, not to
+  languages or idioms absent from `shezo/ai/corpus.py`. The blind holdout is the
+  honest number: 50% full-screen safety recall and 71% claim modality, well below
+  what a clinical screen needs. For a real deployment, train on consented clinical
+  transcripts and hold out by patient, not by sentence.
 - **The default vision analyzer does not see images.** It reasons over labels your
   device produces; ship a real on-device detector before calling it "camera AI".
 - **Auth is minimal** (scrypt + opaque bearer tokens, SQLite). Before multi-tenant
