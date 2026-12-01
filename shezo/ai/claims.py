@@ -1,17 +1,22 @@
 """Turn a patient's sentence into a structured claim the engine can test.
 
-This is intentionally a transparent, inspectable lexicon rather than a black box:
-when the app says "I understood you as a visual report about a person in the
-room", that reasoning should be checkable by a clinician.
+Modality (visual, auditory, mixed, other) and the command flag come from the
+trained models in ``shezo.ai.learned``; their weights live in ``shezo/ai/models``
+and are rebuilt by ``py -m shezo.ai.train``. Entities stay a lexicon lookup on
+purpose: the sensor layer only needs to know which detector label could
+corroborate a report, and a table is the honest way to say that. The cue
+lexicons below remain the fallback when a model artifact is missing, so a
+checkout without the weights still parses claims.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import List
+from typing import List, Optional
 
 from ..models import Modality
+from . import learned
 
 _VISUAL_CUES = (
     "see", "seeing", "saw", "look", "looking", "watch", "watching", "staring",
@@ -87,6 +92,29 @@ _ENTITY_RES = {
 }
 
 
+#: Below this probability the trained head is not clear enough to override the
+#: lexicon fallback. The modality decides which sensor path is used, so a coin
+#: flip would be worse than the older, deterministic answer.
+MODEL_CONFIDENCE = 0.45
+
+
+def _learned_modality(lowered: str) -> Optional[Modality]:
+    prediction = learned.classify("claim_modality", lowered)
+    if prediction is None or prediction.confidence < MODEL_CONFIDENCE:
+        return None
+    try:
+        return Modality(prediction.label)
+    except ValueError:
+        return None
+
+
+def _learned_command(lowered: str) -> Optional[bool]:
+    prediction = learned.classify("claim_command", lowered)
+    if prediction is None or prediction.confidence < MODEL_CONFIDENCE:
+        return None
+    return prediction.label == "command"
+
+
 _ENTITY_TO_LABEL = {
     "person": "person",
     "face": "person",
@@ -127,17 +155,18 @@ def parse_claim(text: str) -> Claim:
     lowered = (text or "").lower()
     words = _WORD_RE.findall(lowered)
 
-    visual = _VISUAL_RE.search(lowered) is not None
-    audio = _AUDITORY_RE.search(lowered) is not None
-
-    if visual and audio:
-        modality = Modality.MIXED
-    elif audio:
-        modality = Modality.AUDITORY
-    elif visual:
-        modality = Modality.VISUAL
-    else:
-        modality = Modality.OTHER
+    modality = _learned_modality(lowered)
+    if modality is None:
+        visual = _VISUAL_RE.search(lowered) is not None
+        audio = _AUDITORY_RE.search(lowered) is not None
+        if visual and audio:
+            modality = Modality.MIXED
+        elif audio:
+            modality = Modality.AUDITORY
+        elif visual:
+            modality = Modality.VISUAL
+        else:
+            modality = Modality.OTHER
 
     entities: List[str] = [
         canonical
@@ -145,7 +174,8 @@ def parse_claim(text: str) -> Claim:
         if pattern.search(lowered) is not None
     ]
 
-    is_command = _COMMAND_RE.search(lowered) is not None
+    command = _learned_command(lowered)
+    is_command = command if command is not None else _COMMAND_RE.search(lowered) is not None
     asks_for_check = _CHECK_RE.search(lowered) is not None
 
     return Claim(
