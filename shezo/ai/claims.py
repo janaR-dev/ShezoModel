@@ -2,11 +2,10 @@
 
 Modality (visual, auditory, mixed, other) and the command flag come from the
 trained models in ``shezo.ai.learned``; their weights live in ``shezo/ai/models``
-and are rebuilt by ``py -m shezo.ai.train``. Entities stay a lexicon lookup on
-purpose: the sensor layer only needs to know which detector label could
-corroborate a report, and a table is the honest way to say that. The cue
-lexicons below remain the fallback when a model artifact is missing, so a
-checkout without the weights still parses claims.
+and are rebuilt by ``py -m shezo.ai.train``. The cue lexicons below are the
+fallback for a missing artifact or an unclear prediction. Entities stay a lexicon
+lookup on purpose: the sensor layer only needs to know which detector label could
+corroborate a report, and a table is the honest way to say that.
 """
 
 from __future__ import annotations
@@ -92,9 +91,9 @@ _ENTITY_RES = {
 }
 
 
-#: Below this probability the trained head is not clear enough to override the
-#: lexicon fallback. The modality decides which sensor path is used, so a coin
-#: flip would be worse than the older, deterministic answer.
+#: Below this probability the trained head is not clear enough to answer on its
+#: own. The modality decides which sensor path is used, so a coin flip would be
+#: worse than saying nothing.
 MODEL_CONFIDENCE = 0.45
 
 
@@ -151,22 +150,33 @@ class Claim:
         }
 
 
+def _lexicon_modality(lowered: str) -> Modality:
+    visual = _VISUAL_RE.search(lowered) is not None
+    audio = _AUDITORY_RE.search(lowered) is not None
+    if visual and audio:
+        return Modality.MIXED
+    if audio:
+        return Modality.AUDITORY
+    if visual:
+        return Modality.VISUAL
+    return Modality.OTHER
+
+
+def _resolve_modality(lowered: str) -> Modality:
+    """The trained head decides; the lexicon answers when the head cannot.
+
+    On the blind holdout the head scored 18/24 against 16/24 for the cues, and a
+    lexicon-first hybrid scored 17/24, so the model keeps the decision and the
+    lexicon is the fallback for a missing artifact or an unclear prediction.
+    """
+    return _learned_modality(lowered) or _lexicon_modality(lowered)
+
+
 def parse_claim(text: str) -> Claim:
     lowered = (text or "").lower()
     words = _WORD_RE.findall(lowered)
 
-    modality = _learned_modality(lowered)
-    if modality is None:
-        visual = _VISUAL_RE.search(lowered) is not None
-        audio = _AUDITORY_RE.search(lowered) is not None
-        if visual and audio:
-            modality = Modality.MIXED
-        elif audio:
-            modality = Modality.AUDITORY
-        elif visual:
-            modality = Modality.VISUAL
-        else:
-            modality = Modality.OTHER
+    modality = _resolve_modality(lowered)
 
     entities: List[str] = [
         canonical

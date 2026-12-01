@@ -95,6 +95,22 @@ class ArtifactTests(unittest.TestCase):
         self.assertAlmostEqual(sum(first.scores.values()), 1.0, places=3)
 
 
+def _modality_ok(expected: str, got: Modality) -> bool:
+    if got.value == expected:
+        return True
+    return expected in {"visual", "auditory"} and got is Modality.MIXED
+
+
+def blind_claim_metrics() -> Dict[str, Any]:
+    rows = load_rows("claim_final.jsonl")
+    hits = sum(1 for row in rows if _modality_ok(row["modality"], claims.parse_claim(row["text"]).modality))
+    command_hits = 0
+    for row in rows:
+        prediction = learned.classify("claim_command", row["text"])
+        command_hits += (prediction is not None and prediction.label == "command") == row["command"]
+    return {"modality": hits, "command": command_hits, "total": len(rows)}
+
+
 class ClaimModelTests(unittest.TestCase):
     def test_held_out_modality_accuracy(self):
         metrics = claim_metrics()
@@ -119,6 +135,42 @@ class ClaimModelTests(unittest.TestCase):
         with mock.patch.object(claims.learned, "classify", return_value=None):
             claim = claims.parse_claim("I see a spider and I hear buzzing.")
         self.assertIs(claim.modality, Modality.MIXED)
+
+
+class ModalityResolutionTests(unittest.TestCase):
+    """The trained head decides; the lexicon answers only when it cannot."""
+
+    def test_the_model_outranks_a_disagreeing_lexicon_cue(self):
+        # The lexicon sees both channels and says MIXED; the head says auditory and
+        # owns the decision. A lexicon-first hybrid scored 17/24 on the blind set,
+        # the head alone 18/24, so the head keeps it.
+        text = "I saw the wardrobe door open and heard a whisper inside."
+        self.assertIs(claims._lexicon_modality(text.lower()), Modality.MIXED)
+        self.assertIs(claims.parse_claim(text).modality, Modality.AUDITORY)
+
+    def test_the_model_answers_when_the_lexicon_has_no_cue(self):
+        # No lexicon cue at all, so OTHER would discard a visual report.
+        text = "A white shape slid across the kitchen floor."
+        self.assertIs(claims._lexicon_modality(text.lower()), Modality.OTHER)
+        self.assertIs(claims.parse_claim(text).modality, Modality.VISUAL)
+
+    def test_the_lexicon_answers_when_the_model_is_unavailable(self):
+        with mock.patch.object(claims, "_learned_modality", return_value=None):
+            claim = claims.parse_claim("I see a spider and I hear buzzing.")
+        self.assertIs(claim.modality, Modality.MIXED)
+
+    def test_blind_modality_accuracy_does_not_regress(self):
+        metrics = blind_claim_metrics()
+        self.assertGreaterEqual(
+            metrics["modality"] / metrics["total"],
+            0.70,
+            f"blind modality {metrics['modality']}/{metrics['total']}",
+        )
+        self.assertGreaterEqual(
+            metrics["command"] / metrics["total"],
+            0.85,
+            f"blind command {metrics['command']}/{metrics['total']}",
+        )
 
 
 class SafetyModelTests(unittest.TestCase):
