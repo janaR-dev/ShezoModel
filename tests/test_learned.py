@@ -4,8 +4,8 @@
 written after the training corpus and are not training text, so these numbers
 measure generalisation to phrasing the trainer never saw. The safety holdout
 assertions are the ones that matter clinically: every labelled positive must be
-raised by the full screen (phrase floor plus trained layer), and every labelled
-benign sentence must stay LOW.
+raised by the full screen (phrase floor, cue families and trained layer), and
+every labelled benign sentence must stay LOW.
 
 Run this module directly (``py -m tests.test_learned``) to print the metrics.
 """
@@ -18,8 +18,14 @@ import unittest
 from unittest import mock
 from typing import Any, Dict, List
 
-from shezo.ai import claims, learned
-from shezo.ai.safety import LEARNED_CONFIDENCE, _learned_screen, _normalise, screen
+from shezo.ai import claims, learned, safety
+from shezo.ai.safety import (
+    LEARNED_CONFIDENCE,
+    _free_text_screen,
+    _learned_screen,
+    _normalise,
+    screen,
+)
 from shezo.models import Modality, RiskLevel
 
 DATA = pathlib.Path(__file__).with_name("data")
@@ -171,6 +177,33 @@ class ModalityResolutionTests(unittest.TestCase):
             0.85,
             f"blind command {metrics['command']}/{metrics['total']}",
         )
+
+
+class FreeTextCueTests(unittest.TestCase):
+    """The deterministic cue families sit beside the classifier, raise-only.
+
+    They were removed when the trained layer landed. The blind holdout showed the
+    classifier alone catching half of the newly worded risk, so the cue families
+    are back as an additional layer: they may add risk, never subtract it.
+    """
+
+    def test_co_occurring_cues_raise_on_their_own(self):
+        level, flags = _free_text_screen(
+            _normalise("There's no hope and nobody would notice if I was gone.")
+        )
+        self.assertIs(level, RiskLevel.HIGH)
+        self.assertIn("free_text_risk", flags)
+
+    def test_one_common_cue_does_not_raise(self):
+        level, flags = _free_text_screen(_normalise("I stood on the bridge out the window."))
+        self.assertIs(level, RiskLevel.LOW)
+        self.assertEqual(flags, [])
+
+    def test_cues_add_risk_when_the_classifier_stays_quiet(self):
+        with mock.patch.object(safety, "_learned_screen", return_value=(RiskLevel.LOW, [])):
+            result = safety.screen("There's no hope and nobody would notice if I was gone.")
+        self.assertIs(result.risk_level, RiskLevel.HIGH)
+        self.assertIn("free_text_risk", result.flags)
 
 
 class SafetyModelTests(unittest.TestCase):
