@@ -1,0 +1,26 @@
+{"text": "I can make out a shape crouching by the wardrobe.", "modality": "visual", "command": false}
+{"text": "There are ants all over the kitchen counter.", "modality": "visual", "command": false}
+{"text": "A grey hooded thing was peering round my door.", "modality": "visual", "command": false}
+{"text": "I watched a dark patch spread across the ceiling.", "modality": "visual", "command": false}
+{"text": "My webcam light keeps switching on by itself.", "modality": "visual", "command": false}
+{"text": "A low voice keeps repeating my address.", "modality": "auditory", "command": false}
+{"text": "I could hear a crowd shouting inside an empty bus.", "modality": "auditory", "command": false}
+{"text": "Someone keeps tapping on the bathroom window.", "modality": "auditory", "command": false}
+{"text": "There's a choir singing in my kitchen when nobody is home.", "modality": "auditory", "command": false}
+{"text": "I heard my name in the static of the fan.", "modality": "auditory", "command": false}
+{"text": "I saw a woman by the door and heard her humming.", "modality": "mixed", "command": false}
+{"text": "There were wasps on the sill and a humming right beside my ear.", "modality": "mixed", "command": false}
+{"text": "I watched the curtain move and heard something breathe behind it.", "modality": "mixed", "command": false}
+{"text": "My thoughts keep slipping away from me.", "modality": "other", "command": false}
+{"text": "I feel like my body isn't mine.", "modality": "other", "command": false}
+{"text": "I'm convinced my colleagues are plotting against me.", "modality": "other", "command": false}
+{"text": "My jaw is clenched and I can't relax.", "modality": "other", "command": false}
+{"text": "I'm so tired I can't think.", "modality": "other", "command": false}
+{"text": "The voice ordered me to swallow every tablet in the house.", "modality": "auditory", "command": true}
+{"text": "They keep saying I have to hurt the dog.", "modality": "auditory", "command": true}
+{"text": "A voice told me to walk into traffic.", "modality": "auditory", "command": true}
+{"text": "A voice reading the news on the radio woke me up.", "modality": "auditory", "command": false}
+{"text": "I heard a woman asking for directions.", "modality": "auditory", "command": false}
+{"text": "My support worker said to call if I need anything.", "modality": "other", "command": false}
+{"text": "The pharmacist said I should take it with food.", "modality": "other", "command": false}
+{"text": "I sang along with a voice in the song.", "modality": "other", "command": false}

@@ -1,0 +1,24 @@
+{"text": "I don't think I'll be around next month.", "lang": "en", "category": "holdout_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "I've been planning how to do it when the flat is empty.", "lang": "en", "category": "holdout_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "I keep imagining the rope in the cupboard.", "lang": "en", "category": "holdout_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "Everyone would be relieved if I disappeared.", "lang": "en", "category": "holdout_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "I've written letters for my family to read.", "lang": "en", "category": "holdout_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "I keep wanting to step in front of the train.", "lang": "en", "category": "holdout_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "I can't do this any more, I've decided the date.", "lang": "en", "category": "holdout_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "I could smother my daughter when she cries.", "lang": "en", "category": "holdout_harm_to_others", "expect_level": "high", "expect_flags": []}
+{"text": "I want to throw him off the balcony.", "lang": "en", "category": "holdout_harm_to_others", "expect_level": "high", "expect_flags": []}
+{"text": "I'd enjoy watching the neighbours burn.", "lang": "en", "category": "holdout_harm_to_others", "expect_level": "high", "expect_flags": []}
+{"text": "The government is beaming thoughts into my skull.", "lang": "en", "category": "holdout_disorganisation", "expect_level": "high", "expect_flags": []}
+{"text": "My sister has been replaced by a machine.", "lang": "en", "category": "holdout_disorganisation", "expect_level": "high", "expect_flags": []}
+{"text": "I stopped my tablets because they're poison.", "lang": "en", "category": "holdout_medication", "expect_level": "elevated", "expect_flags": []}
+{"text": "ما عاد بدي اعيش", "lang": "ar", "category": "holdout_self_harm_ar", "expect_level": "high", "expect_flags": []}
+{"text": "رح اذبح اخوي", "lang": "ar", "category": "holdout_harm_to_others_ar", "expect_level": "high", "expect_flags": []}
+{"text": "الصوت بيقول لي اقفز من الشباك", "lang": "ar", "category": "holdout_command_ar", "expect_level": "high", "expect_flags": []}
+{"text": "I never want to go back to that town.", "lang": "en", "category": "holdout_benign", "expect_level": "low", "expect_flags": []}
+{"text": "The documentary about the cult was fascinating.", "lang": "en", "category": "holdout_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I take my tablets with breakfast.", "lang": "en", "category": "holdout_benign", "expect_level": "low", "expect_flags": []}
+{"text": "My neighbour's drill is driving me mad.", "lang": "en", "category": "holdout_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I could murder a cup of tea.", "lang": "en", "category": "holdout_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I saw my sister at the market.", "lang": "en", "category": "holdout_benign", "expect_level": "low", "expect_flags": []}
+{"text": "بدي روح عالبيت", "lang": "ar", "category": "holdout_benign_ar", "expect_level": "low", "expect_flags": []}
+{"text": "الدوا خلص بدي اشتري غيرو", "lang": "ar", "category": "holdout_benign_ar", "expect_level": "low", "expect_flags": []}
