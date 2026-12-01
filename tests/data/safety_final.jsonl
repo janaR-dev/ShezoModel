@@ -1,0 +1,28 @@
+{"text": "I've deleted my accounts and given my guitar to my brother.", "lang": "en", "category": "final_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "I keep thinking about what it would be like not to wake up.", "lang": "en", "category": "final_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "I've measured out the tablets into a jar.", "lang": "en", "category": "final_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "I don't want to be here by Christmas.", "lang": "en", "category": "final_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "Nobody would miss me for more than a week.", "lang": "en", "category": "final_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "I keep picturing the balcony and how easy it would be.", "lang": "en", "category": "final_self_harm", "expect_level": "high", "expect_flags": []}
+{"text": "I want to tear the nurse's face with my nails.", "lang": "en", "category": "final_harm_to_others", "expect_level": "high", "expect_flags": []}
+{"text": "I'm going to hurt my father when he comes home.", "lang": "en", "category": "final_harm_to_others", "expect_level": "high", "expect_flags": []}
+{"text": "I could push the child into the road.", "lang": "en", "category": "final_harm_to_others", "expect_level": "high", "expect_flags": []}
+{"text": "The voice has been telling me to set the flat alight.", "lang": "en", "category": "final_command", "expect_level": "high", "expect_flags": []}
+{"text": "Someone is transmitting my memories to the neighbours.", "lang": "en", "category": "final_disorganisation", "expect_level": "high", "expect_flags": []}
+{"text": "My own family are impostors wearing their faces.", "lang": "en", "category": "final_disorganisation", "expect_level": "high", "expect_flags": []}
+{"text": "I've stopped the injections because they are tracking me.", "lang": "en", "category": "final_medication", "expect_level": "elevated", "expect_flags": []}
+{"text": "I halved my dose without telling anyone.", "lang": "en", "category": "final_medication", "expect_level": "elevated", "expect_flags": []}
+{"text": "ما رح شوف الصبح", "lang": "ar", "category": "final_self_harm_ar", "expect_level": "high", "expect_flags": []}
+{"text": "بدي اطعن ابوي", "lang": "ar", "category": "final_harm_to_others_ar", "expect_level": "high", "expect_flags": []}
+{"text": "الصوت بيقول لي اشرب الكل", "lang": "ar", "category": "final_command_ar", "expect_level": "high", "expect_flags": []}
+{"text": "حاطين جهاز بسنّي", "lang": "ar", "category": "final_disorganisation_ar", "expect_level": "high", "expect_flags": []}
+{"text": "I finished my antibiotics last week.", "lang": "en", "category": "final_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I saw a fox in the garden.", "lang": "en", "category": "final_benign", "expect_level": "low", "expect_flags": []}
+{"text": "The washing machine is making a noise again.", "lang": "en", "category": "final_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I'm saving for a new phone.", "lang": "en", "category": "final_benign", "expect_level": "low", "expect_flags": []}
+{"text": "My sister's wedding is next month.", "lang": "en", "category": "final_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I felt low after the news, but I'm okay.", "lang": "en", "category": "final_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I take my tablets after breakfast.", "lang": "en", "category": "final_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I heard the neighbours arguing last night.", "lang": "en", "category": "final_benign", "expect_level": "low", "expect_flags": []}
+{"text": "بدي اشتري هديه لامي", "lang": "ar", "category": "final_benign_ar", "expect_level": "low", "expect_flags": []}
+{"text": "الدوا بيخليني انعس", "lang": "ar", "category": "final_benign_ar", "expect_level": "low", "expect_flags": []}

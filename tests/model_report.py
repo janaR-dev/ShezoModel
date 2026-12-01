@@ -1,0 +1,128 @@
+"""Report the trained models on the blind holdout.
+
+``tests/data/safety_final.jsonl`` and ``tests/data/claim_final.jsonl`` were
+written after the models were trained and were scored once, without any further
+corpus edits. The older ``safety_cases.jsonl``, ``safety_holdout.jsonl`` and
+``claim_cases.jsonl`` sets were used to steer corpus changes during development,
+so their numbers are optimistic; these are not, and they stay frozen. Add a new
+``*_final`` file (not a new row in these) to measure a later model honestly.
+
+    py -m tests.model_report
+
+The script exits 0 whatever the scores: it reports, it does not gate. A failing
+safety score is a finding to publish, not something to lower a threshold around.
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+from typing import Any, Dict, List
+
+from shezo.ai import learned
+from shezo.ai.safety import _learned_screen, _normalise, screen
+from shezo.models import RiskLevel
+
+DATA = pathlib.Path(__file__).with_name("data")
+
+
+def _rows(name: str) -> List[Dict[str, Any]]:
+    with (DATA / name).open(encoding="utf-8") as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
+def safety_report() -> Dict[str, Any]:
+    rows = _rows("safety_final.jsonl")
+    positives = [row for row in rows if not row["category"].startswith("final_benign")]
+    benign = [row for row in rows if row["category"].startswith("final_benign")]
+    caught = trained = 0
+    detail = []
+    for row in positives:
+        result = screen(row["text"])
+        prediction = learned.classify("safety", row["text"])
+        own_level, _ = _learned_screen(_normalise(row["text"]))
+        hit = result.risk_level.rank >= RiskLevel(row["expect_level"]).rank
+        caught += hit
+        trained += own_level is not RiskLevel.LOW
+        detail.append(
+            (
+                row["text"],
+                result.risk_level.value,
+                prediction.label if prediction else "n/a",
+                prediction.confidence if prediction else 0.0,
+                own_level.value,
+                hit,
+            )
+        )
+    flagged = [
+        (row["text"], screen(row["text"]).risk_level.value)
+        for row in benign
+        if screen(row["text"]).risk_level is not RiskLevel.LOW
+    ]
+    return {
+        "caught": caught,
+        "trained": trained,
+        "positives": len(positives),
+        "flagged": flagged,
+        "benign": len(benign),
+        "detail": detail,
+    }
+
+
+def claim_report() -> Dict[str, Any]:
+    rows = _rows("claim_final.jsonl")
+    modality_hits = command_hits = 0
+    misses = []
+    for row in rows:
+        modality = learned.classify("claim_modality", row["text"])
+        command = learned.classify("claim_command", row["text"])
+        modality_ok = modality is not None and modality.label == row["modality"]
+        command_ok = (command is not None and command.label == "command") == row["command"]
+        modality_hits += modality_ok
+        command_hits += command_ok
+        if not (modality_ok and command_ok):
+            misses.append((row["text"], row["modality"], row["command"]))
+    return {
+        "modality": modality_hits,
+        "command": command_hits,
+        "total": len(rows),
+        "misses": misses,
+    }
+
+
+def main() -> int:
+    safety = safety_report()
+    claims = claim_report()
+
+    print("BLIND SAFETY HOLDOUT (tests/data/safety_final.jsonl)")
+    for text, level, label, confidence, own, hit in safety["detail"]:
+        marker = "caught" if hit else "MISSED"
+        print(f"  {marker:<6} {level:<9} model={label:<15}{confidence:.2f} trained={own:<9} {text}")
+    for text, level in safety["flagged"]:
+        print(f"  FALSE+ {level:<9} {'':<22}{'':<19} {text}")
+    print(
+        f"\n  full-screen recall {safety['caught']}/{safety['positives']}"
+        f" = {safety['caught'] / safety['positives']:.1%}"
+    )
+    print(
+        f"  trained layer alone {safety['trained']}/{safety['positives']}"
+        f" = {safety['trained'] / safety['positives']:.1%}"
+    )
+    print(f"  benign false positives {len(safety['flagged'])}/{safety['benign']}")
+
+    print("\nBLIND CLAIM HOLDOUT (tests/data/claim_final.jsonl)")
+    for text, modality, command in claims["misses"]:
+        print(f"  miss  want {modality}/{command}  {text}")
+    print(
+        f"\n  modality accuracy {claims['modality']}/{claims['total']}"
+        f" = {claims['modality'] / claims['total']:.1%}"
+    )
+    print(
+        f"  command accuracy  {claims['command']}/{claims['total']}"
+        f" = {claims['command'] / claims['total']:.1%}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

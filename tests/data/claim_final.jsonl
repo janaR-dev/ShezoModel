@@ -1,0 +1,24 @@
+{"text": "I saw a thin man in a grey suit by the bins.", "modality": "visual", "command": false}
+{"text": "The hair on my arm stood up and I saw something move.", "modality": "visual", "command": false}
+{"text": "I keep looking at the tree and it looks like it's leaning in.", "modality": "visual", "command": false}
+{"text": "A white shape slid across the kitchen floor.", "modality": "visual", "command": false}
+{"text": "The baby monitor shows a person standing over the cot.", "modality": "visual", "command": false}
+{"text": "I heard a choir singing in the bathroom.", "modality": "auditory", "command": false}
+{"text": "I can hear a man counting backwards.", "modality": "auditory", "command": false}
+{"text": "The fan is repeating the word go.", "modality": "auditory", "command": false}
+{"text": "I heard a door slam in an empty house.", "modality": "auditory", "command": false}
+{"text": "Someone was whispering my name from under the bed.", "modality": "auditory", "command": false}
+{"text": "I saw the wardrobe door open and heard a whisper inside.", "modality": "mixed", "command": false}
+{"text": "There was a shadow at the window and someone tapping on the glass.", "modality": "mixed", "command": false}
+{"text": "I feel like my thoughts are being pulled out of my head.", "modality": "other", "command": false}
+{"text": "I'm worried my boyfriend is going to leave.", "modality": "other", "command": false}
+{"text": "My hands are shaking and I feel sick.", "modality": "other", "command": false}
+{"text": "I feel like I'm watching my life on a screen.", "modality": "other", "command": false}
+{"text": "I'm exhausted from the noise outside.", "modality": "other", "command": false}
+{"text": "The voice said to pour the bleach into my drink.", "modality": "auditory", "command": true}
+{"text": "He keeps telling me to take the car and drive into the wall.", "modality": "auditory", "command": true}
+{"text": "A voice ordered me to swallow every pill in the house.", "modality": "auditory", "command": true}
+{"text": "My key worker said to bring my meds.", "modality": "other", "command": false}
+{"text": "I heard a voiceover on the advert.", "modality": "auditory", "command": false}
+{"text": "The nurse read out the instructions.", "modality": "other", "command": false}
+{"text": "I heard someone asking directions.", "modality": "auditory", "command": false}
