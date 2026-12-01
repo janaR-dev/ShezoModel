@@ -14,5 +14,9 @@ mysql = ["pymysql>=1.1"]
 [tool.setuptools.packages.find]
 include = ["shezo*"]
 
+# The trained weights are data the runtime loads from shezo/ai/models.
+[tool.setuptools.package-data]
+"shezo.ai" = ["models/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
