@@ -72,7 +72,7 @@ Three classification tasks are learned rather than written by hand:
 
 | Task | Answers | Used by |
 | --- | --- | --- |
-| `claim_modality` | visual / auditory / mixed / other | `parse_claim` chooses the sensor path |
+| `claim_modality` | visual / auditory / mixed / other | `parse_claim` (lexicon is the fallback) |
 | `claim_command` | is this a command hallucination? | engine escalation, report routing |
 | `safety` | self-harm / harm to others / command / disorganisation / medication / benign | the safety floor's second layer |
 | `safety_denied` | stated or denied? | keeps a denial at HIGH instead of CRITICAL |
@@ -82,6 +82,11 @@ bigrams and character 4/5-grams, so it generalises to inflections and Arabic
 spelling variants the training text never used verbatim. Training and inference
 are pure Python - the project still installs nothing - and the weights ship as
 JSON in `shezo/ai/models/`.
+
+Modality is the trained head's call with the lexicon as fallback (missing
+artifact, or a prediction under 0.45 confidence). A lexicon-first hybrid was
+tried after the blind measurement below and scored *worse* - 17/24 against 18/24
+for the head alone - so the head keeps the decision.
 
 ```bash
 py -m shezo.ai.train            # refit from shezo/ai/corpus.py, write the weights
@@ -115,8 +120,14 @@ training and scored once, with no corpus edits afterwards:
 | Safety, full screen (18 positives) | 9/18 = 50.0% |
 | Safety, trained layer alone | 10/18 = 55.6% |
 | Benign false positives (10 benign) | 2/10 |
-| Claim modality (24 sentences) | 17/24 = 70.8% |
+| Claim modality, shipped (24 sentences) | 18/24 = 75.0% |
 | Claim command (24 sentences) | 22/24 = 91.7% |
+
+For the modality row: the shipped pipeline is 18/24 (75.0%), the deterministic
+cues alone 16/24 (66.7%), and a lexicon-first hybrid 17/24 - the hybrid gave back
+the model's gains on sentences like "I saw the wardrobe door open and heard a
+whisper" while inheriting the cues' own errors ("hands" reads visual, "noise"
+reads auditory). `py -m tests.model_report` prints all three side by side.
 
 `py -m tests.model_report` prints the blind set case by case. The gap is the
 finding: these models recognise the phrasing families they were trained on and

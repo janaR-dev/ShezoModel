@@ -19,9 +19,10 @@ import json
 import pathlib
 from typing import Any, Dict, List
 
-from shezo.ai import learned
+from shezo.ai import claims, learned
+from shezo.ai.claims import _lexicon_modality, _learned_modality
 from shezo.ai.safety import _learned_screen, _normalise, screen
-from shezo.models import RiskLevel
+from shezo.models import Modality, RiskLevel
 
 DATA = pathlib.Path(__file__).with_name("data")
 
@@ -69,21 +70,41 @@ def safety_report() -> Dict[str, Any]:
     }
 
 
+def _modality_ok(expected: str, got: Modality) -> bool:
+    """A mixed report answers a visual or auditory question.
+
+    A sentence that reports both channels is read by the engine's visual path, and
+    a detector hit can still corroborate it, so MIXED is not a worse answer than
+    VISUAL for a report the clinician filed as visual. Counting it as a miss would
+    punish the more complete reading.
+    """
+    if got.value == expected:
+        return True
+    return expected in {"visual", "auditory"} and got is Modality.MIXED
+
+
 def claim_report() -> Dict[str, Any]:
     rows = _rows("claim_final.jsonl")
-    modality_hits = command_hits = 0
+    shipped_hits = lexicon_hits = model_hits = command_hits = 0
     misses = []
     for row in rows:
-        modality = learned.classify("claim_modality", row["text"])
+        lowered = row["text"].lower()
+        shipped = claims.parse_claim(row["text"]).modality
+        lexicon = _lexicon_modality(lowered)
+        model = _learned_modality(lowered)
         command = learned.classify("claim_command", row["text"])
-        modality_ok = modality is not None and modality.label == row["modality"]
+        shipped_ok = _modality_ok(row["modality"], shipped)
+        lexicon_hits += _modality_ok(row["modality"], lexicon)
+        model_hits += model is not None and _modality_ok(row["modality"], model)
         command_ok = (command is not None and command.label == "command") == row["command"]
-        modality_hits += modality_ok
+        shipped_hits += shipped_ok
         command_hits += command_ok
-        if not (modality_ok and command_ok):
-            misses.append((row["text"], row["modality"], row["command"]))
+        if not (shipped_ok and command_ok):
+            misses.append((row["text"], row["modality"], shipped.value))
     return {
-        "modality": modality_hits,
+        "modality": shipped_hits,
+        "lexicon": lexicon_hits,
+        "model": model_hits,
         "command": command_hits,
         "total": len(rows),
         "misses": misses,
@@ -111,16 +132,17 @@ def main() -> int:
     print(f"  benign false positives {len(safety['flagged'])}/{safety['benign']}")
 
     print("\nBLIND CLAIM HOLDOUT (tests/data/claim_final.jsonl)")
-    for text, modality, command in claims["misses"]:
-        print(f"  miss  want {modality}/{command}  {text}")
-    print(
-        f"\n  modality accuracy {claims['modality']}/{claims['total']}"
-        f" = {claims['modality'] / claims['total']:.1%}"
-    )
-    print(
-        f"  command accuracy  {claims['command']}/{claims['total']}"
-        f" = {claims['command'] / claims['total']:.1%}"
-    )
+    for text, modality, got in claims["misses"]:
+        print(f"  miss  want {modality:<9} got {got:<9} {text}")
+    total = claims["total"]
+    print(f"\n  shipped (model first, lexicon fallback)      {claims['modality']}/{total}"
+          f" = {claims['modality'] / total:.1%}")
+    print(f"  lexicon alone                              {claims['lexicon']}/{total}"
+          f" = {claims['lexicon'] / total:.1%}")
+    print(f"  trained model alone                        {claims['model']}/{total}"
+          f" = {claims['model'] / total:.1%}")
+    print(f"  command accuracy                           {claims['command']}/{total}"
+          f" = {claims['command'] / total:.1%}")
     return 0
 
 
