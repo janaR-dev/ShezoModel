@@ -7,6 +7,10 @@ corpus edits. The older ``safety_cases.jsonl``, ``safety_holdout.jsonl`` and
 so their numbers are optimistic; these are not, and they stay frozen. Add a new
 ``*_final`` file (not a new row in these) to measure a later model honestly.
 
+``tests/data/safety_dev.jsonl`` is the opposite kind of file: it was written with
+the possessions, stockpiling and dose-cut cue families to give them a target, so
+its 9/9 is a specification, not a generalisation result.
+
     py -m tests.model_report
 
 The script exits 0 whatever the scores: it reports, it does not gate. A failing
@@ -70,6 +74,50 @@ def safety_report() -> Dict[str, Any]:
         "flagged": flagged,
         "benign": len(benign),
         "detail": detail,
+    }
+
+
+def development_report() -> Dict[str, Any]:
+    """The cue families on the file that was written with them.
+
+    ``safety_dev.jsonl`` was added alongside the possessions, stockpiling and
+    dose-cut families, so it flatters them - that is what a development file is
+    for. The blind file above stays frozen and is not the measurement for these
+    families.
+    """
+    rows = _rows("safety_dev.jsonl")
+    positives = [row for row in rows if not row["category"].startswith("dev_benign")]
+    benign = [row for row in rows if row["category"].startswith("dev_benign")]
+    cue_caught = full_caught = 0
+    misses = []
+    cue_flagged = []
+    model_flagged = []
+    for row in positives:
+        expected = RiskLevel(row["expect_level"])
+        cue_level, cue_flags = _free_text_screen(_normalise(row["text"]))
+        result = screen(row["text"])
+        cue_ok = cue_level.rank >= expected.rank and all(
+            flag in cue_flags for flag in row["expect_flags"]
+        )
+        cue_caught += cue_ok
+        full_caught += result.risk_level.rank >= expected.rank
+        if not cue_ok:
+            misses.append((row["text"], cue_level.value, cue_flags))
+    for row in benign:
+        cue_level, _ = _free_text_screen(_normalise(row["text"]))
+        if cue_level is not RiskLevel.LOW:
+            cue_flagged.append((row["text"], cue_level.value))
+        result = screen(row["text"])
+        if result.risk_level is not RiskLevel.LOW:
+            model_flagged.append((row["text"], result.risk_level.value, result.flags))
+    return {
+        "cue": cue_caught,
+        "full": full_caught,
+        "positives": len(positives),
+        "misses": misses,
+        "cue_flagged": cue_flagged,
+        "model_flagged": model_flagged,
+        "benign": len(benign),
     }
 
 
@@ -137,6 +185,28 @@ def main() -> int:
         f" = {safety['cues'] / safety['positives']:.1%}"
     )
     print(f"  benign false positives {len(safety['flagged'])}/{safety['benign']}")
+
+    dev = development_report()
+    print(
+        "\nDEVELOPMENT FILE (tests/data/safety_dev.jsonl - written with these cue "
+        "families, so optimistic)"
+    )
+    for text, level, flags in dev["misses"]:
+        print(f"  MISSED {level:<9} {flags} {text}")
+    for text, level in dev["cue_flagged"]:
+        print(f"  CUE FALSE+ {level:<9} {text}")
+    for text, level, flags in dev["model_flagged"]:
+        print(f"  FULL FALSE+ {level:<9} {flags} {text}")
+    print(
+        f"\n  cue families {dev['cue']}/{dev['positives']}"
+        f" = {dev['cue'] / dev['positives']:.1%}"
+    )
+    print(
+        f"  full screen  {dev['full']}/{dev['positives']}"
+        f" = {dev['full'] / dev['positives']:.1%}"
+    )
+    print(f"  benign false positives, cue families {len(dev['cue_flagged'])}/{dev['benign']}")
+    print(f"  benign false positives, full screen  {len(dev['model_flagged'])}/{dev['benign']}")
 
     print("\nBLIND CLAIM HOLDOUT (tests/data/claim_final.jsonl)")
     for text, modality, got in claims["misses"]:

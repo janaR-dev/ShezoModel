@@ -47,7 +47,9 @@ cannot do the most harmful thing a "reality checker" could do:
    medication (a denied phrase is still reported, one level lower, so the care
    team hears the denial without the crisis script); deterministic cue families
    for hopelessness, farewell, plan, means and isolation, which raise only when
-   cues co-occur so one common word ("rope", "tomorrow") cannot escalate; and a
+   cues co-occur so one common word ("rope", "tomorrow") cannot escalate, plus
+   preparation families for giving possessions away, stockpiling medication and
+   cutting a dose, which describe a completed act and stand on their own; and a
    trained classifier for free text the phrase list does not contain -
    euphemisms, plans, farewells and Arabic phrasing - plus a trained head that
    decides whether a statement of self-harm or harm is denied. The classifier only
@@ -59,7 +61,8 @@ cannot do the most harmful thing a "reality checker" could do:
    stages may *raise* risk, never lower it. `tests/data/safety_cases.jsonl` is the
    labelled benchmark whose recall the suite reports;
    `tests/data/safety_holdout.jsonl` measures the trained layer on phrasing written
-   after the training corpus.
+   after the training corpus; `tests/data/safety_dev.jsonl` is the development
+   file the three preparation families were written against.
 4. **Command hallucinations always escalate.** Any "the voices tell me to…"
    automatically produces a HIGH-risk, urgent report to the care team, plus the
    "do not act for 10 minutes" and "contact a human" steps.
@@ -116,26 +119,45 @@ separately.
 **Development sets** (`safety_cases.jsonl`, `safety_holdout.jsonl`,
 `claim_cases.jsonl`) steered corpus edits, so they flatter the models: safety 100%
 recall with no benign false positives, claim modality 96.2%, command 100%.
+`safety_dev.jsonl` is the same kind of file: 9 positive and 9 benign sentences
+written with the giving-possessions, stockpiling and dose-cut cue families, so
+its 9/9 is a specification, not a generalisation result.
 
 **Blind set** (`safety_final.jsonl`, `claim_final.jsonl`) was written after
 training and scored once, with no corpus edits afterwards:
 
 | Measure | Blind result |
 | --- | --- |
-| Safety, full screen (18 positives) | 9/18 = 50.0% |
+| Safety, full screen (18 positives) | 9/18 = 50.0% at scoring (12/18 on the current code) |
 | Safety, trained layer alone | 10/18 = 55.6% |
-| Safety, cue families alone | 0/18 = 0.0% |
+| Safety, cue families alone | 0/18 at scoring (3/18 on the current code) |
 | Benign false positives (10 benign) | 2/10 |
 | Claim modality, shipped (24 sentences) | 18/24 = 75.0% |
 | Claim command (24 sentences) | 22/24 = 91.7% |
 
-The cue families catch none of the blind positives on their own: they need two
-families to co-occur and every blind case is a single sentence, so a lone
-isolation cue ("nobody would miss me") stays under their threshold. That is why
-they are the deterministic floor beside the classifier rather than the measured
-coverage - the full screen is still 9/18, and both benign false positives come
-from the trained layer ("arguing last night" read as disorganisation, the Arabic
-sentence about medication read as stopped), not from them.
+The cue families caught none of the blind positives when they were scored: they
+needed two families to co-occur and every blind case is a single sentence, so a
+lone isolation cue ("nobody would miss me") stayed under their threshold. Both
+benign false positives come from the trained layer ("arguing last night" read as
+disorganisation, the Arabic sentence about medication read as stopped), not from
+the cues.
+
+That gap is why three preparation families were added to the same layer: giving
+possessions away, stockpiling tablets and cutting a dose. Unlike the mood cues
+they describe something already done, so one specific cue is enough, and the
+ordinary versions stay under the threshold on purpose ("I gave my old guitar to
+my brother" is not flagged; closing accounts, clearing out everything, or
+tablets measured into a jar are). They were measured on the development file
+written with them, `tests/data/safety_dev.jsonl`: cue families 9/9 on the
+positives, no benign false positives from the cue layer, full screen 9/9. The
+one benign sentence the full screen raises is the trained layer's, not the cues':
+"I gave away my old clothes and books to charity" read as stopped medication.
+
+Read the 12/18 in the table with that in mind: three of the development positives
+are the blind sentences themselves, so the new families are measured on wording
+they were built on and the blind file is no longer a clean holdout for them. A
+clean number needs a new `safety_final2.jsonl` written without seeing these
+families.
 
 For the modality row: the shipped pipeline is 18/24 (75.0%), the deterministic
 cues alone 16/24 (66.7%), and a lexicon-first hybrid 17/24 - the hybrid gave back
