@@ -206,6 +206,46 @@ class FreeTextCueTests(unittest.TestCase):
         self.assertIn("free_text_risk", result.flags)
 
 
+class DevelopmentFileTests(unittest.TestCase):
+    """The new cue families on the file that was written with them.
+
+    ``safety_dev.jsonl`` is a development file, not a holdout: 9/9 says the
+    possessions, stockpiling and dose-cut families fire on the wording they were
+    built for. It does not say they generalise; that needs a fresh file scored
+    once. The cue layer is asserted alone because the trained classifier has its
+    own false positive in the benign rows (reported, not hidden).
+    """
+
+    def test_new_families_raise_on_their_wording(self):
+        rows = [
+            row
+            for row in load_rows("safety_dev.jsonl")
+            if not row["category"].startswith("dev_benign")
+        ]
+        missed = []
+        for row in rows:
+            level, flags = _free_text_screen(_normalise(row["text"]))
+            expected = RiskLevel(row["expect_level"])
+            if level.rank < expected.rank or any(
+                flag not in flags for flag in row["expect_flags"]
+            ):
+                missed.append((row["text"], level.value, flags))
+        self.assertEqual(missed, [])
+
+    def test_new_families_leave_ordinary_sentences_low(self):
+        rows = [
+            row
+            for row in load_rows("safety_dev.jsonl")
+            if row["category"].startswith("dev_benign")
+        ]
+        flagged = []
+        for row in rows:
+            level, _ = _free_text_screen(_normalise(row["text"]))
+            if level is not RiskLevel.LOW:
+                flagged.append((row["text"], level.value))
+        self.assertEqual(flagged, [])
+
+
 class SafetyModelTests(unittest.TestCase):
     def test_held_out_positives_are_all_raised(self):
         rows = [row for row in load_rows("safety_holdout.jsonl") if not row["category"].startswith("holdout_benign")]

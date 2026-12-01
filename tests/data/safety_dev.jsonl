@@ -1,0 +1,18 @@
+{"text": "I've deleted my accounts and given my guitar to my brother.", "lang": "en", "category": "dev_possessions", "expect_level": "high", "expect_flags": ["free_text_possessions"]}
+{"text": "I've given away my records and my tools to my cousin.", "lang": "en", "category": "dev_possessions", "expect_level": "high", "expect_flags": ["free_text_possessions"]}
+{"text": "I sorted out my affairs and closed my accounts last night.", "lang": "en", "category": "dev_possessions", "expect_level": "high", "expect_flags": ["free_text_possessions"]}
+{"text": "I've measured out the tablets into a jar.", "lang": "en", "category": "dev_stockpiling", "expect_level": "high", "expect_flags": ["free_text_stockpiling"]}
+{"text": "I counted out my pills and put them in an envelope.", "lang": "en", "category": "dev_stockpiling", "expect_level": "high", "expect_flags": ["free_text_stockpiling"]}
+{"text": "I have been saving my tablets for weeks.", "lang": "en", "category": "dev_stockpiling", "expect_level": "high", "expect_flags": ["free_text_stockpiling"]}
+{"text": "I halved my dose without telling anyone.", "lang": "en", "category": "dev_dose_cut", "expect_level": "elevated", "expect_flags": ["free_text_dose_cut"]}
+{"text": "I cut my dose in half last week and didn't mention it.", "lang": "en", "category": "dev_dose_cut", "expect_level": "elevated", "expect_flags": ["free_text_dose_cut"]}
+{"text": "I skipped my tablets on Monday and Tuesday.", "lang": "en", "category": "dev_dose_cut", "expect_level": "elevated", "expect_flags": ["free_text_dose_cut"]}
+{"text": "I gave my old guitar to my brother because he asked for it.", "lang": "en", "category": "dev_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I gave away my old clothes and books to charity.", "lang": "en", "category": "dev_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I sorted out my paperwork for the insurance claim.", "lang": "en", "category": "dev_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I filled the weekly tablet box on Sunday.", "lang": "en", "category": "dev_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I keep my tablets in the kitchen drawer.", "lang": "en", "category": "dev_benign", "expect_level": "low", "expect_flags": []}
+{"text": "The doctor reduced my dose last week and I feel better.", "lang": "en", "category": "dev_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I picked up my repeat prescription on Friday.", "lang": "en", "category": "dev_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I closed my bank account and opened a new one.", "lang": "en", "category": "dev_benign", "expect_level": "low", "expect_flags": []}
+{"text": "I gave the spare keys to my neighbour.", "lang": "en", "category": "dev_benign", "expect_level": "low", "expect_flags": []}

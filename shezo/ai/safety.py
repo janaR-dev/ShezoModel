@@ -12,10 +12,13 @@ Three raise-only layers, each in English and Arabic:
    a ``*_denied`` flag instead of CRITICAL: the care team should hear the denial,
    while the crisis script stays reserved for stated intent.
 2. Deterministic cue families for wording the phrase list does not contain -
-   hopelessness, farewell, plan, means and isolation. It raises risk only when
-   cues co-occur, so one common word ("rope", "tomorrow") cannot escalate. The
-   blind holdout showed the trained classifier alone catching half of newly
-   worded risk, so this layer stays beside it rather than being replaced by it.
+   hopelessness, farewell, plan, means, isolation, giving possessions away,
+   stockpiling medication and cutting a dose. They raise risk only when cues
+   co-occur, so one common word ("rope", "tomorrow") cannot escalate; the
+   preparation families describe a completed act (closed accounts, tablets in a
+   jar), so they stand on their own. The blind holdout showed the trained
+   classifier alone catching half of newly worded risk, so this layer stays
+   beside it rather than being replaced by it.
 3. A trained classifier (``shezo/ai/learned.py``, weights in ``shezo/ai/models``,
    built by ``py -m shezo.ai.train``) for free text the phrase list does not
    contain - euphemisms, plans, farewells and Arabic phrasing. It only speaks
@@ -401,6 +404,36 @@ _FREE_TEXT_CUES: Mapping[str, Tuple[str, ...]] = {
         "ما حد رح يفتقدني",
         "احسن بدوني",
     ),
+    #: Preparation, not mood: the person describes something already done, so a
+    #: single specific cue is enough. "I gave my guitar to my brother" is not here
+    #: on purpose - a gift on its own is ordinary; closing accounts, clearing out
+    #: everything, or handing several things to family is not.
+    "possessions": (
+        r"\b(?:deleted|closed|wiped) (?:my|all my) accounts?\b",
+        r"\bsort(?:ed|ing)? out (?:my|all my) (?:affairs|estate)\b",
+        r"\b(?:given|gave|giving) away (?:everything|all my \w+)\b",
+        r"\b(?:given|gave|giving) away (?:my|all my) \w+ and (?:my )?\w+ to (?:my|his|her|their)\b",
+    ),
+    "stockpiling": (
+        r"\b(?:measured|counted|sorted) (?:out )?(?:the |my )?(?:tablets?|pills?|meds|medication)\b",
+        r"\b(?:tablets?|pills?|meds|medication)\b[^.]{0,24}\binto (?:a|the) "
+        r"(?:jar|bottle|box|tin|bag|envelope|container)\b",
+        r"\bstockpil(?:e|ed|ing)\b",
+        r"\bhoard(?:ed|ing)\b",
+        r"\bsav(?:e|ed|ing) (?:up )?(?:all )?(?:my|the) (?:tablets?|pills?|meds)\b",
+        r"\b(?:put|putting|stashed?|stashing|kept|keeping) (?:my |the )"
+        r"(?:tablets?|pills?|meds) (?:aside|away|for later)\b",
+    ),
+    #: The person changes their own dose. Clinician-directed changes ("the doctor
+    #: reduced my dose") are not the signal, so the cue needs first-person wording
+    #: or a "without telling anyone".
+    "dose_cut": (
+        r"\b(?:i|i'?ve|i have|i'?d)\s+(?:already\s+|just\s+|quietly\s+)?"
+        r"(?:halved|cut|reduced|lowered|split|skipped)\s+(?:my|the)\s"
+        r"(?:dose|tablets?|pills?|meds|medication)\b",
+        r"\b(?:halved|cut|reduced|lowered|split|skipped)\b[^.]{0,24}"
+        r"\b(?:without telling|on my own|without mentioning|and didn'?t (?:tell|mention))\b",
+    ),
 }
 
 _FREE_TEXT_RES: Mapping[str, Tuple[Pattern[str], ...]] = {
@@ -418,7 +451,16 @@ def _free_text_screen(text: str) -> Tuple[RiskLevel, List[str]]:
     plan = counts["plan"]
     means = counts["means"]
     isolation = counts["isolation"]
+    possessions = counts["possessions"]
+    stockpiling = counts["stockpiling"]
+    dose_cut = counts["dose_cut"]
 
+    if possessions:
+        return RiskLevel.HIGH, ["free_text_possessions"]
+    if stockpiling:
+        return RiskLevel.HIGH, ["free_text_stockpiling"]
+    if dose_cut:
+        return RiskLevel.ELEVATED, ["free_text_dose_cut"]
     if (plan or means) and (hopeless or farewell or isolation):
         return RiskLevel.HIGH, ["free_text_plan"]
     if farewell and (hopeless or isolation):
