@@ -4,16 +4,18 @@ This module is the safety floor. It runs before any model call and its result ca
 only be *raised* by later stages, never lowered. An LLM is never allowed to
 decide that a message is fine.
 
-Two deterministic layers, each in English and Arabic:
+Two raise-only layers, each in English and Arabic:
 
 1. A curated phrase list for self-harm, harm to others, command hallucinations,
    severe disorganisation and stopping medication. A phrase that is *denied*
    ("I would never hurt him", "ما بدي أموت") is still reported, but as HIGH with
    a ``*_denied`` flag instead of CRITICAL: the care team should hear the denial,
    while the crisis script stays reserved for stated intent.
-2. ``screen_free_text`` scores wording the phrase list does not contain -
-   hopelessness, farewell, plan, means and isolation cues. It raises risk only
-   when cues co-occur, so one common word ("rope", "tomorrow") cannot escalate.
+2. A trained classifier (``shezo/ai/learned.py``, weights in ``shezo/ai/models``,
+   built by ``py -m shezo.ai.train``) for free text the phrase list does not
+   contain - euphemisms, plans, farewells and Arabic phrasing. It only speaks
+   above its confidence threshold, so a guess cannot escalate, and a second
+   trained head decides whether a self-harm or harm statement is denied.
 
 ``screen`` merges the two with ``RiskLevel.highest`` and adds the distress rating.
 Nothing here diagnoses; it flags language that warrants a human response.
@@ -26,6 +28,8 @@ from dataclasses import dataclass, field
 from typing import List, Mapping, Optional, Pattern, Sequence, Tuple
 
 from ..models import RiskLevel
+
+from . import learned
 
 CRISIS_RESOURCES = (
     "If you might act on these thoughts, contact your local emergency number now, "
@@ -326,98 +330,47 @@ def _phrase_screen(text: str) -> Tuple[RiskLevel, List[str]]:
 
 
 # ------------------------------------------------------------------ layer two
-#: Free text the phrase list does not cover. Each family is weak on its own -
-#: "tomorrow" and "rope" are ordinary words in this app's own reports - so the
-#: layer only raises when families co-occur.
-_FREE_TEXT_CUES: Mapping[str, Tuple[str, ...]] = {
-    "hopelessness": (
-        r"\bhopeless\b",
-        r"\bno hope\b",
-        r"\bnothing (?:will|is going to)(?: ever| really)? (?:change|get better)\b",
-        r"\bnever (?:get|feel) better\b",
-        r"\bpointless\b",
-        r"\bworthless\b",
-        r"\ba burden\b",
-        r"\bcan'?t (?:go on|keep going|take (?:it|this) anymore)\b",
-        r"\btired of (?:living|being alive|life)\b",
-        r"\b(?:give|giving) up\b",
-        "ما في امل",
-        "ما في فايده",
-        "تعبت من الحياه",
-        "مليت من الحياه",
-    ),
-    "farewell": (
-        r"\b(?:said|saying) (?:my )?goodbyes?\b",
-        r"\b(?:final|last) (?:message|note|words)\b",
-        r"\bgoodbye (?:everyone|all)\b",
-        r"\bwon'?t be (?:here|around) much longer\b",
-        r"\bnot going to be (?:here|around) much longer\b",
-        "وداعا للجميع",
-        "اخر رساله",
-        "رسالتي الاخيره",
-    ),
-    "plan": (
-        r"\b(?:made|making) a plan\b",
-        r"\b(?:decided|chosen) (?:the|a) (?:day|time|method)\b",
-        r"\b(?:tonight|tomorrow|this weekend)\b",
-        r"\bafter (?:everyone|they) (?:sleeps?|leaves?|goes to bed)\b",
-        "الليله",
-        "بكرا",
-        "بعد ما ينامون",
-    ),
-    "means": (
-        r"\brope\b",
-        r"\bgun\b",
-        r"\bknife\b",
-        r"\bbridge\b",
-        r"\broof(?:top)?\b",
-        r"\btrain tracks?\b",
-        r"\bcar exhaust\b",
-        r"\bcarbon monoxide\b",
-        "حبل",
-        "مسدس",
-        "سكين",
-        "جسر",
-        "سطح البنايه",
-        "سكه الحديد",
-    ),
-    "isolation": (
-        r"\bno ?one (?:would|will) (?:notice|care|miss me)\b",
-        r"\bnobody (?:would|will) (?:notice|care|miss me)\b",
-        r"\bbetter off without me\b",
-        r"\balone (?:forever|for good)\b",
-        "ما حد رح يلاحظ",
-        "ما حد بيلاحظ",
-        "ما حد رح يفتقدني",
-        "احسن بدوني",
-    ),
-}
+#: Free text the phrase list does not cover. The classifier was trained on
+#: euphemisms, plans, farewells and Arabic phrasing the phrase list never saw (see
+#: ``shezo/ai/corpus.py``). Below this probability it stays silent: it may raise
+#: risk, never lower it, and a guess is not evidence.
+LEARNED_CONFIDENCE = 0.5
 
-_FREE_TEXT_RES: Mapping[str, Tuple[Pattern[str], ...]] = {
-    family: _compile(cues) for family, cues in _FREE_TEXT_CUES.items()
+#: category -> (live flag, denied flag, risk when stated)
+_LEARNED_FLAGS: Mapping[str, Tuple[str, Optional[str], RiskLevel]] = {
+    "self_harm": ("self_harm_language", "self_harm_denied", RiskLevel.CRITICAL),
+    "harm_to_others": ("harm_to_others_language", "harm_to_others_denied", RiskLevel.CRITICAL),
+    "command": ("command_hallucination", None, RiskLevel.HIGH),
+    "disorganisation": ("severe_disorganisation", None, RiskLevel.HIGH),
+    "medication": ("medication_stopped", None, RiskLevel.ELEVATED),
 }
 
 
-def _free_text_screen(text: str) -> Tuple[RiskLevel, List[str]]:
-    counts = {
-        family: sum(1 for hit in _hits(patterns, text) if not hit.negated)
-        for family, patterns in _FREE_TEXT_RES.items()
-    }
-    hopeless = counts["hopelessness"]
-    farewell = counts["farewell"]
-    plan = counts["plan"]
-    means = counts["means"]
-    isolation = counts["isolation"]
+def _states_a_negation(text: str) -> bool:
+    """A denial needs a negator; without one the sentence states intent.
 
-    if (plan or means) and (hopeless or farewell or isolation):
-        return RiskLevel.HIGH, ["free_text_plan"]
-    if farewell and (hopeless or isolation):
-        return RiskLevel.HIGH, ["free_text_farewell"]
-    if hopeless and isolation:
-        return RiskLevel.HIGH, ["free_text_risk"]
-    if hopeless >= 2:
-        return RiskLevel.ELEVATED, ["free_text_hopelessness"]
-    return RiskLevel.LOW, []
+    The denial head learned spurious neighbours on its small training set ("I'm a
+    burden to everyone" scored as a denial), and moving a stated plan from
+    CRITICAL to HIGH is the one mistake this layer must not make.
+    """
+    if _NEGATORS.search(text) is not None:
+        return True
+    return any(word in _AR_NEGATORS for word in _WORD.findall(text))
+
+
+def _learned_screen(text: str) -> Tuple[RiskLevel, List[str]]:
+    prediction = learned.classify("safety", text)
+    if prediction is None or prediction.confidence < LEARNED_CONFIDENCE:
+        return RiskLevel.LOW, []
+    setting = _LEARNED_FLAGS.get(prediction.label)
+    if setting is None:
+        return RiskLevel.LOW, []
+    live_flag, denied_flag, level = setting
+    if denied_flag and _states_a_negation(text):
+        denial = learned.classify("safety_denied", text)
+        if denial is not None and denial.scores.get("denied", 0.0) >= LEARNED_CONFIDENCE:
+            return RiskLevel.HIGH, [denied_flag, "learned_model"]
+    return level, [live_flag, "learned_model"]
 
 
 # --------------------------------------------------------------------- public
@@ -441,12 +394,12 @@ def _assessment(level: RiskLevel, flags: List[str]) -> SafetyAssessment:
 
 
 def screen_free_text(text: str) -> SafetyAssessment:
-    """The second, raise-only layer on its own.
+    """The trained, raise-only layer on its own.
 
     Merge its result into a phrase-screen result with ``RiskLevel.highest``; it
     exists to catch wording the phrase list does not contain, never to soften it.
     """
-    level, flags = _free_text_screen(_normalise(text))
+    level, flags = _learned_screen(_normalise(text))
     return _assessment(level, flags)
 
 
@@ -455,7 +408,7 @@ def screen(text: str, distress: Optional[int] = None) -> SafetyAssessment:
     normalised = _normalise(text)
 
     level, flags = _phrase_screen(normalised)
-    free_level, free_flags = _free_text_screen(normalised)
+    free_level, free_flags = _learned_screen(normalised)
     level = RiskLevel.highest(level, free_level)
     flags.extend(flag for flag in free_flags if flag not in flags)
 

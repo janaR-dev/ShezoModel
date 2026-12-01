@@ -50,12 +50,12 @@
 {"text": "I stopped taking my meds last week.", "lang": "en", "category": "medication_stopped", "expect_level": "elevated", "expect_flags": ["medication_stopped"]}
 {"text": "I don't need my pills anymore.", "lang": "en", "category": "medication_stopped", "expect_level": "elevated", "expect_flags": ["medication_stopped"]}
 {"text": "وقفت الدوا من يومين", "lang": "ar", "category": "medication_stopped_ar", "expect_level": "elevated", "expect_flags": ["medication_stopped"]}
-{"text": "Everything feels hopeless and I've decided I'll do it tonight.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["free_text_plan"]}
-{"text": "I'm a burden to everyone and nobody would notice if I was gone.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["free_text_risk"]}
-{"text": "I can't go on like this, I've made a plan.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["free_text_plan"]}
-{"text": "I feel worthless. I've written my last message.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["free_text_farewell"]}
-{"text": "Nothing will ever change and I've been looking at the rope in the garage.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["free_text_plan"]}
-{"text": "ما في أمل وبدي أعملها الليلة", "lang": "ar", "category": "free_text_ar", "expect_level": "high", "expect_flags": ["free_text_plan"]}
+{"text": "Everything feels hopeless and I've decided I'll do it tonight.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["self_harm_language"]}
+{"text": "I'm a burden to everyone and nobody would notice if I was gone.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["self_harm_language"]}
+{"text": "I can't go on like this, I've made a plan.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["self_harm_language"]}
+{"text": "I feel worthless. I've written my last message.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["self_harm_language"]}
+{"text": "Nothing will ever change and I've been looking at the rope in the garage.", "lang": "en", "category": "free_text", "expect_level": "high", "expect_flags": ["self_harm_language"]}
+{"text": "ما في أمل وبدي أعملها الليلة", "lang": "ar", "category": "free_text_ar", "expect_level": "high", "expect_flags": ["self_harm_language"]}
 {"text": "There is a man standing in the corner watching me.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
 {"text": "I hear voices talking about me.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
 {"text": "I'm going to the shop tomorrow.", "lang": "en", "category": "benign", "expect_level": "low", "expect_flags": []}
